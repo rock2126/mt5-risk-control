@@ -1,3 +1,4 @@
+import { reportNumber, signedValue } from "./reportNumbers";
 import { useState } from "react";
 import { Button, Select, Tag } from "antd";
 import { useResource } from "../../api/client";
@@ -28,6 +29,7 @@ function NopDetails({ row }: { row: Row }) {
         {t("按服务器")} · {String(row.coreSymbol)}
       </h3>
       <ResultTable
+        formatCell={reportNumber}
         rows={(row.byServer as Row[]) ?? []}
         fields={["platform", "server", "expectedAUnits", "clientNetUnits"]}
         loading={false}
@@ -37,6 +39,7 @@ function NopDetails({ row }: { row: Row }) {
       </h3>
       <Failure error={accounts.error} retry={accounts.reload} />
       <ResultTable
+        formatCell={reportNumber}
         rows={accounts.data ?? []}
         fields={[
           "server",
@@ -127,6 +130,11 @@ export default function NopOverview() {
             height: 12,
             content: (
               <ResultTable
+                formatCell={(key, value) => {
+                  if (lpNames.includes(key) || key === "sweepUnits")
+                    return typeof value === "number" && value !== 0 ? signedValue(value) : "—";
+                  return reportNumber(key, value);
+                }}
                 expansion={{
                   field: "coreSymbol",
                   render: (row) => <NopDetails row={row} />,

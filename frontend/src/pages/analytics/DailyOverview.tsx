@@ -1,3 +1,4 @@
+import { reportNumber } from "./reportNumbers";
 import { useState } from "react";
 import { Button, Input, Space, Spin } from "antd";
 import { apiUrl } from "../../api/mode";
@@ -217,6 +218,7 @@ function DailySeries({ end }: { end: string }) {
             height: 11,
             content: (
               <ResultTable
+                formatCell={reportNumber}
                 rows={rows}
                 fields={columns}
                 loading={data.loading}

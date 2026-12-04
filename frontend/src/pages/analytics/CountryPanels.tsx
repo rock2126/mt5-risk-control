@@ -1,3 +1,4 @@
+import { reportNumber } from "./reportNumbers";
 import { Empty } from "antd";
 import { useResource } from "../../api/client";
 import type { Row } from "../../api/types";
@@ -125,6 +126,7 @@ export function useCountryPanels(
         <>
           <Failure error={symbols.error} />
           <ResultTable
+            formatCell={reportNumber}
             rows={symbols.rows}
             fields={[
               "symbol",

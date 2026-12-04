@@ -1,6 +1,7 @@
 import { useResource } from "../../api/client";
 import { Failure } from "../../components/Results";
 import { t } from "../../i18n/locale";
+import { eodDecimal, eodTone } from "./endOfDayCells";
 import { Kpis, money } from "./Kpis";
 export function EndOfDayMetrics({ query }: { query: string }) {
   const result = useResource<{
@@ -11,26 +12,25 @@ export function EndOfDayMetrics({ query }: { query: string }) {
     currency: string | null;
   }>("/reports/hub-eodpos/totals?" + query);
   const data = result.data;
-  const pnl =
-    data?.profit == null
-      ? "—"
-      : data.profit.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const profit = data?.profit;
+  const metrics = [
+    { label: "持仓数", value: data?.positions.toLocaleString("en-US"), detail: "该日在仓" },
+    { label: "账户数", value: data?.accounts.toLocaleString("en-US"), detail: "distinct login · 全部持仓" },
+    { label: "总盈亏 (原币·美分未÷100)", value: profit == null ? undefined : eodDecimal.format(profit), detail: "全部持仓", tone: profit == null ? undefined : eodTone(profit) },
+    { label: "总手数", value: data?.lots == null ? undefined : eodDecimal.format(data.lots), detail: "全部持仓" },
+  ];
   return (
     <>
-      <Failure error={result.error} />
-      <Kpis
-        items={[
-          ["持仓笔数", data?.positions ?? "—"],
-          ["交易账户", data?.accounts ?? "—"],
-          [
-            data?.currency
-              ? t("浮动盈亏") + " (" + data.currency + ")"
-              : t("浮动盈亏（多币种原值合计）"),
-            pnl,
-          ],
-          ["总手数", data?.lots?.toLocaleString() ?? "—"],
-        ]}
-      />
+      <Failure error={result.error} retry={result.reload} />
+      <div className="dealer-kpis eod-kpis">
+        {metrics.map(({ label, value, detail, tone }) => (
+          <div key={label} data-tone={tone}>
+            <small>{t(label)}</small>
+            <b className="eod-value" data-tone={tone}>{value ?? "—"}</b>
+            <span>{t(detail)}</span>
+          </div>
+        ))}
+      </div>
     </>
   );
 }

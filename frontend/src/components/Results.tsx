@@ -80,6 +80,8 @@ export function ResultTable({
   cellLink,
   captions,
   formatCell,
+  columnActions,
+  toolbarLeading,
   pageSize,
   onSort,
   sort,
@@ -91,7 +93,9 @@ export function ResultTable({
   preferenceKey?: string;
   cellLink?: (key: string, row: Row) => string | undefined;
   captions?: Record<string, string>;
-  formatCell?: (key: string, value: unknown) => string | undefined;
+  formatCell?: (key: string, value: unknown) => ReactNode;
+  columnActions?: ReactNode;
+  toolbarLeading?: ReactNode;
   expansion?: {
     field: string;
     render: (row: Row) => ReactNode;
@@ -164,12 +168,19 @@ export function ResultTable({
   return (
     <>
       {preferenceKey && fields.length > 0 && (
-        <div className="column-options">
+        <div className={columnActions ? "column-options eod-column-actions" : "column-options"}>
+          {toolbarLeading}
           <Popover
             trigger="click"
-            placement="bottomRight"
+            placement={columnActions ? "bottomLeft" : "bottomRight"}
+            arrow={!columnActions}
             content={
-              <div className="column-list">
+              <div className={columnActions ? "column-list eod-column-menu" : "column-list"}>
+                {columnActions && (
+                  <Button type="link" size="small" onClick={() => selectColumns(fields)}>
+                    {t("全部显示")}
+                  </Button>
+                )}
                 <Checkbox.Group
                   value={visible.length ? visible : fields}
                   onChange={selectColumns}
@@ -178,14 +189,21 @@ export function ResultTable({
                     label: captions?.[key] ?? label(key),
                   }))}
                 />
-                <Button size="small" onClick={() => selectColumns(fields)}>
-                  {t("恢复全部列")}
-                </Button>
+                {columnActions ? (
+                  <small>{t("保存在本浏览器。导出 CSV 始终包含全部列。")}</small>
+                ) : (
+                  <Button size="small" onClick={() => selectColumns(fields)}>
+                    {t("恢复全部列")}
+                  </Button>
+                )}
               </div>
             }
           >
-            <Button size="small">{t("显示列")}</Button>
+            <Button size={columnActions ? "middle" : "small"}>
+              {columnActions ? t("列显示") + " ▾" : t("显示列")}
+            </Button>
           </Popover>
+          {columnActions}
         </div>
       )}
       <Table
@@ -214,7 +232,7 @@ export function ResultTable({
             : false
         }
         locale={{ emptyText: <Empty description={t("没有匹配的记录")} /> }}
-        scroll={{ x: "max-content" }}
+        scroll={columnActions ? { x: "max-content", y: 360 } : { x: "max-content" }}
         columns={
           expansion || trading
             ? columns

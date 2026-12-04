@@ -1,3 +1,4 @@
+import { positionCell } from "./reportNumbers";
 import { Button, Empty, Form, Input, Select, Space, Spin, Tabs } from "antd";
 import { useState } from "react";
 import { useResource } from "../../api/client";
@@ -101,6 +102,7 @@ function Customer({
         ]}
       />
       <ResultTable
+        formatCell={positionCell}
         rows={rows}
         captions={{ dpm90d: t("90 天每百万成交额盈亏") }}
         fields={accountFields}
@@ -117,6 +119,7 @@ function Customer({
             label: t("持仓明细"),
             children: (
               <ResultTable
+                formatCell={positionCell}
                 rows={client.positions.positions}
                 fields={positionFields}
                 loading={false}
@@ -129,6 +132,7 @@ function Customer({
             label: t("按品种"),
             children: (
               <ResultTable
+                formatCell={positionCell}
                 rows={client.positions.bySymbol}
                 captions={{
                   positions: t("持仓笔数"),

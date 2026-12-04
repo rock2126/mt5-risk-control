@@ -1,3 +1,4 @@
+import { eodCaptions, eodCell } from "./analytics/endOfDayCells";
 import TradingPageTitle from "../components/TradingPageTitle";
 import { language, t } from "../i18n/locale";
 import {
@@ -128,6 +129,7 @@ export default function LiveReport({
   >(endpoint + "?" + params);
   const data = resource.data,
     rows = data?.rows || [];
+  const exportButton = <Button href={apiUrl(endpoint + "/csv?" + new URLSearchParams(filter))}>{t("导出 CSV")}</Button>;
   return (
     <>
       <div className="heading">
@@ -206,11 +208,7 @@ export default function LiveReport({
           </strong>
           <Space>
             <Button onClick={resource.reload}>{t("刷新")}</Button>
-            <Button
-              href={apiUrl(endpoint + "/csv?" + new URLSearchParams(filter))}
-            >
-              {t("导出 CSV")}
-            </Button>
+            {(report.kind !== "eod" || !rows.length) && exportButton}
           </Space>
         </div>
         {report.kind === "eod" && (
@@ -236,6 +234,9 @@ export default function LiveReport({
           cellLink={(key, row) =>
             key === "login" ? accountPage(row, platform) : undefined
           }
+          columnActions={report.kind === "eod" && rows.length ? exportButton : undefined}
+          captions={report.kind === "eod" ? eodCaptions : undefined}
+          formatCell={report.kind === "eod" ? eodCell : undefined}
           preferenceKey={"live:" + platform + ":" + dataset}
           rows={rows}
           fields={Object.keys(rows[0] || {})}

@@ -1,3 +1,5 @@
+import { positionCaptions, positionCell, positionFields } from "../pages/analytics/reportNumbers";
+import { eodCaptions, eodCell, eodColumns } from "../pages/analytics/endOfDayCells";
 import { t } from "../i18n/locale";
 import { Button, Form, Input, Pagination, Select, Space, Spin } from "antd";
 import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
@@ -122,11 +124,17 @@ export default function SectionView({
 }) {
   const [filters, setFilters] =
     useState<Record<string, string>>(initialFilters);
+  const eod = section.dataset === "hub-eodpos" && section.name === "rows";
+  const tradeBoard =
+    section.name === "positions" &&
+    ["hub-open", "hub-report"].includes(section.dataset);
+  const dealerColumns = tradeBoard || eod;
+  const closed = section.dataset === "hub-report";
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState(50);
+  const [size, setSize] = useState(dealerColumns ? 1000 : 50);
   const [sort, setSort] = useState<{ key: string; order: "asc" | "desc" }>({
-    key: "",
-    order: "asc",
+    key: tradeBoard && closed ? "closeTimeUtc" : "",
+    order: tradeBoard && closed ? "desc" : "asc",
   });
   const [form] = Form.useForm();
   const base = "/reports/" + section.dataset + "/" + section.name;
@@ -234,8 +242,12 @@ export default function SectionView({
       </Button>
     </Form>
   );
-  const details = (
-    <>
+  const exportButton = (
+    <Button href={apiUrl(base + "/csv?layout=console&" + query)} icon={<DownloadOutlined />} type={dealerColumns ? "primary" : "default"}>
+      {t("导出 CSV")}
+    </Button>
+  );
+  const tools = (
       <div className="table-toolbar">
         <strong>
           {result.data
@@ -251,14 +263,13 @@ export default function SectionView({
           <Button icon={<ReloadOutlined />} onClick={result.reload}>
             {t("刷新")}
           </Button>
-          <Button
-            href={apiUrl(base + "/csv?layout=console&" + query)}
-            icon={<DownloadOutlined />}
-          >
-            {t("导出 CSV")}
-          </Button>
+          {!dealerColumns && exportButton}
         </Space>
       </div>
+  );
+  const details = (
+    <>
+      {!dealerColumns && tools}
       <Failure error={result.error} retry={result.reload} />
       <ResultTable
         sort={sort}
@@ -275,8 +286,11 @@ export default function SectionView({
             ? accountPage(row)
             : undefined
         }
+        captions={eod ? eodCaptions : tradeBoard ? positionCaptions(closed) : undefined}
+        columnActions={dealerColumns ? exportButton : undefined}
+        toolbarLeading={dealerColumns ? tools : undefined}
         fields={
-          balanceRows
+          eod ? eodColumns.map(([key]) => key) : tradeBoard ? positionFields(closed) : balanceRows
             ? [
                 "dealTimeUtc",
                 "server",
@@ -292,7 +306,7 @@ export default function SectionView({
             : section.fields
         }
         formatCell={
-          balanceRows
+          eod ? eodCell : tradeBoard ? positionCell : balanceRows
             ? (key, value) => {
                 if (key === "kind")
                   return choices.kind.find(([id]) => id === value)?.[1];
@@ -319,7 +333,7 @@ export default function SectionView({
         pageSize={size}
         total={result.data?.total || 0}
         showSizeChanger
-        pageSizeOptions={[20, 50, 100, 200, 500, 1000, 2000]}
+        pageSizeOptions={dealerColumns ? [200, 500, 1000, 2000] : [20, 50, 100, 200, 500, 1000, 2000]}
         onChange={(next, newSize) => {
           setSize(newSize);
           setPage(size === newSize ? next : 1);
@@ -332,7 +346,6 @@ export default function SectionView({
     form.setFieldsValue(next);
     search(next);
   }
-  const eod = section.dataset === "hub-eodpos" && section.name === "rows";
   const boardProps = {
     dataset: section.dataset,
     query: eod ? new URLSearchParams(fixed).toString() : query.toString(),
@@ -346,9 +359,7 @@ export default function SectionView({
     ),
     onSymbol: selectSymbol,
   };
-  const tradeBoard =
-    section.name === "positions" &&
-    ["hub-open", "hub-report"].includes(section.dataset);
+
   const ledgerBoard =
     section.name === "rows" &&
     ["hub-eodpos", "hub-balance"].includes(section.dataset);

@@ -224,25 +224,23 @@ export default function TradingAccounts({
         className="panel account-filters"
         layout="vertical"
         form={form}
+        initialValues={{ source: 0, platform: "" }}
         onFinish={apply}
       >
         <Form.Item name="source" label={t("数据源")}>
           <Select
-            allowClear
-            placeholder={t("全部")}
-            options={sources.data?.map((s) => ({
+            aria-label={t("数据源")}
+            options={[{ value: 0, label: t("全部") }, ...(sources.data ?? []).map((s) => ({
               value: s.id,
               label: s.name + " (" + s.platform + ")",
-            }))}
+            }))]}
           />
         </Form.Item>
         <Form.Item name="platform" label={t("平台")}>
           <Select
-            allowClear
-            placeholder={t("全部")}
-            options={[...new Set(sources.data?.map((s) => s.platform))].map(
-              (value) => ({ value }),
-            )}
+            aria-label={t("平台")}
+            options={[{ value: "", label: " " }, ...Array.from(
+              new Set(sources.data?.map((s) => s.platform))).sort().map((value) => ({ value }))]}
           />
         </Form.Item>
         <Form.Item name="keyword" label={t("账号 / 姓名 / 组")}>

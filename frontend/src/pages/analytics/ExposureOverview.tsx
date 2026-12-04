@@ -1,3 +1,4 @@
+import { reportNumber } from "./reportNumbers";
 import { useSymbolHistory } from "./SymbolHistory";
 import { useCountryPanels } from "./CountryPanels";
 import { useState } from "react";
@@ -26,17 +27,21 @@ const configs = {
     chart: "品种净敞口（USD）",
     columns: [
       "symbol",
+      "category",
       "longLots",
       "shortLots",
       "netLots",
       "positionCount",
       "netNotionalUsd",
-      "tradeVolumeUsd",
+      "longVolumeUsd",
+      "shortVolumeUsd",
       "dayPnlUsd",
       "realisedUsd",
       "floatingChangeUsd",
       "unrealisedUsd",
+      "tradeVolumeUsd",
       "profitPerMm",
+      "servers",
     ],
   },
   "hub-sympnl": {
@@ -216,8 +221,9 @@ export function SymbolOverview({ dataset }: { dataset: AnalyticsDataset }) {
             height: 10,
             content: (
               <ResultTable
+                formatCell={reportNumber}
                 rows={rows}
-                fields={[...cfg.columns]}
+                fields={cfg.columns.filter((key) => key !== "category" || rows.some((r) => r.category != null))}
                 loading={data.loading}
                 preferenceKey={dataset + "-overview"}
               />
@@ -339,6 +345,7 @@ export function CurrencyOverview({ search = "" }: { search?: string }) {
             height: 9,
             content: (
               <ResultTable
+                formatCell={reportNumber}
                 rows={rows}
                 fields={[
                   "currency",
@@ -372,6 +379,7 @@ function CurrencySymbols({ query }: { query: string }) {
     <>
       <Failure error={data.error} />
       <ResultTable
+        formatCell={reportNumber}
         rows={data.data ?? []}
         fields={["symbol", "netLots", "netNotionalUsd"]}
         loading={data.loading}

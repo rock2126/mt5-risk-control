@@ -1,3 +1,4 @@
+import { reportNumber } from "./reportNumbers";
 import type { ReactNode } from "react";
 import { useResource } from "../../api/client";
 import { Failure, ResultTable } from "../../components/Results";
@@ -28,6 +29,7 @@ function OpenSymbolAccounts({
       </h3>
       <Failure error={accounts.error} retry={accounts.reload} />
       <ResultTable
+        formatCell={reportNumber}
         rows={accounts.data ?? []}
         loading={accounts.loading}
         pageSize={25}
@@ -119,6 +121,7 @@ export function PositionBoard({
       height: 9,
       content: (
         <ResultTable
+          formatCell={reportNumber}
           loading={symbols.loading}
           pageSize={25}
           expansion={
@@ -172,7 +175,7 @@ export function LedgerBoard({
   const chart = useResource<{ label: string; value: number }[]>(
     eod ? "/reports/hub-eodpos/rows/chart?" + query : null,
   );
-  const title = t("按品种浮动盈亏 · 前 15（账户原币）");
+  const title = t("按品种 Σ盈亏 Top15");
   const points = [...(chart.data ?? [])].sort(
     (a, b) => a.value - b.value || a.label.localeCompare(b.label),
   );

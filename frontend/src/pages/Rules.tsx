@@ -158,14 +158,13 @@ export default function Rules({
             style={{ width: 180 }}
           />
           <Select
-            allowClear
-            placeholder={t("数据源")}
-            value={sourceFilter}
+            aria-label={t("数据源")}
+            value={sourceFilter ?? 0}
             onChange={(id) => {
-              setSourceFilter(id);
+              setSourceFilter(id || undefined);
               setPage(1);
             }}
-            options={sources.map((s) => ({ value: s.id, label: s.name }))}
+            options={[{ value: 0, label: t("全部数据源") }, ...sources.map((s) => ({ value: s.id, label: s.name + " (" + s.platform + ")" }))]}
             style={{ minWidth: 140 }}
           />
           <Button onClick={list.reload}>{t("刷新")}</Button>

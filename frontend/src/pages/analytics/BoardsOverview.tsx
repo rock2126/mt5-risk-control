@@ -1,3 +1,4 @@
+import { reportNumber } from "./reportNumbers";
 import { useMemo, useState } from "react";
 import { Button, Input, Select } from "antd";
 import { useResource } from "../../api/client";
@@ -103,9 +104,12 @@ export default function BoardsOverview({ recent }: { recent: boolean }) {
   );
   const table = (rows: Row[], key: string) => (
     <ResultTable
+      formatCell={reportNumber}
       pageSize={25}
       rows={rows}
       fields={recent ? recentCols : clientCols}
+      captions={{ pnlUsd: t(recent ? "区间已实现盈亏（客户）" : "平仓盈亏（公司）"),
+        todayPnlUsd: t("区间盈亏（公司）"), pnlA: t("A Book 盈亏（公司）"), pnlB: t("B Book 盈亏（公司）") }}
       loading={snapshot.loading}
       preferenceKey={ds + key}
     />

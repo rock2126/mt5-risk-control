@@ -115,9 +115,11 @@ public class ReportController {
     String order = orderBy(fields, sort, directionOrder, params);
     String where = filter.conditions(params);
     long count = db.queryForObject("SELECT COUNT(*) FROM " + table + where, params, Long.class);
+    String payload = "hub-report".equals(params.get("dataset")) && "positions".equals(params.get("section"))
+        ? "JSON_SET(payload,'$.holdingSeconds'," + HOLDING_SECONDS + ")" : "payload";
     var rows =
         db.query(
-            "SELECT payload FROM " + table + where + order + " LIMIT :limit OFFSET :offset",
+            "SELECT " + payload + " FROM " + table + where + order + " LIMIT :limit OFFSET :offset",
             params,
             (rs, i) -> json.parse(rs.getString(1)));
     return new Page(rows, count, page, size);
@@ -236,6 +238,10 @@ public class ReportController {
             });
   }
 
+  private static final String HOLDING_SECONDS =
+      "TIMESTAMPDIFF(SECOND,CAST(LEFT(payload->>'$.openTimeUtc',26) AS DATETIME(6)),"
+          + "CAST(LEFT(payload->>'$.closeTimeUtc',26) AS DATETIME(6)))";
+
   private static String orderBy(
       JsonNode fields, String sort, String direction, Map<String, Object> args) {
     boolean balance =
@@ -244,6 +250,11 @@ public class ReportController {
       if (!balance) return " ORDER BY id";
       sort = "dealTimeUtc";
       direction = "desc";
+    }
+    if ("holdingSeconds".equals(sort) && "hub-report".equals(args.get("dataset"))
+        && "positions".equals(args.get("section"))
+        && ("asc".equals(direction) || "desc".equals(direction))) {
+      return " ORDER BY " + HOLDING_SECONDS + ("desc".equals(direction) ? " DESC" : " ASC") + ",id";
     }
     boolean valid = false;
     for (var field : fields)
