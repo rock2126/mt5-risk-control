@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.vts.lex.risk.SymbolCategories;
 import java.util.*;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.*;
@@ -15,6 +16,8 @@ class PrototypeRuleTest {
   Stream<DynamicTest> matchesPrototypeTriggers() throws Exception {
     JsonNode cases = mapper.readTree(getClass().getResourceAsStream("/prototype-rule-cases.json"));
     assertEquals(34, cases.size());
+    // The capture has symbol names only. Supply the same EURUSD group as the Demo directory.
+    var catalog = new SymbolCategories.Rules(List.of(), Map.of("EURUSD", "Forex"));
     List<DynamicTest> tests = new ArrayList<>();
     for (var input : cases)
       tests.add(
@@ -30,8 +33,7 @@ class PrototypeRuleTest {
                         MarketEvent.from((ObjectNode) input.get("event")));
                 var hits =
                     switch (type) {
-                      case 1, 2, 3, 4, 8, 9, 10, 11, 19 ->
-                          TradeRules.evaluate(type, w, java.util.List.of());
+                      case 1, 2, 3, 4, 8, 9, 10, 11, 19 -> TradeRules.evaluate(type, w, catalog);
                       case 5, 6, 7, 12, 13, 20, 21, 23 -> PortfolioRules.evaluate(type, w);
                       case 22, 66, 69, 77, 79 -> CrossAccountRules.evaluate(type, w);
                       default -> PerformanceRules.evaluate(type, w);

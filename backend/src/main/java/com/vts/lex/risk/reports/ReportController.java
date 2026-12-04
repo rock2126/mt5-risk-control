@@ -2,6 +2,7 @@ package com.vts.lex.risk.reports;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vts.lex.risk.JsonValues;
+import com.vts.lex.risk.source.LiveBalanceLedger;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.sql.ResultSet;
@@ -24,12 +25,17 @@ public class ReportController {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final JsonValues json;
+  private final LiveBalanceLedger balance;
 
   public ReportController(
-      com.vts.lex.risk.DataMode mode, NamedParameterJdbcTemplate jdbc, JsonValues json) {
+      com.vts.lex.risk.DataMode mode,
+      NamedParameterJdbcTemplate jdbc,
+      JsonValues json,
+      LiveBalanceLedger balance) {
     this.mode = mode;
     this.jdbc = jdbc;
     this.json = json;
+    this.balance = balance;
   }
 
   @GetMapping
@@ -65,7 +71,6 @@ public class ReportController {
       @RequestParam(defaultValue = "asc") String directionOrder,
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(defaultValue = "50") int size) {
-    mode.require("DEMO");
     if (page < 1 || size < 1 || size > 2000)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid report page");
     var params = new HashMap<String, Object>();
@@ -73,12 +78,46 @@ public class ReportController {
     params.put("section", section);
     params.put("limit", size);
     params.put("offset", (long) (page - 1) * size);
-    String order = orderBy(fields(params), sort, directionOrder, params);
+    if (isLiveBalance(dataset, section))
+      return balance.read(
+          filter,
+          params,
+          (db, table) ->
+              readPage(
+                  db,
+                  table,
+                  filter,
+                  params,
+                  LiveBalanceLedger.FIELDS,
+                  sort,
+                  directionOrder,
+                  page,
+                  size));
+    mode.require("DEMO");
+    return readPage(
+        jdbc, "report_row", filter, params, fields(params), sort, directionOrder, page, size);
+  }
+
+  private boolean isLiveBalance(String dataset, String section) {
+    return mode.name().equals("LIVE") && dataset.equals("hub-balance") && section.equals("rows");
+  }
+
+  private Page readPage(
+      NamedParameterJdbcTemplate db,
+      String table,
+      ReportFilter filter,
+      Map<String, Object> params,
+      JsonNode fields,
+      String sort,
+      String directionOrder,
+      int page,
+      int size) {
+    String order = orderBy(fields, sort, directionOrder, params);
     String where = filter.conditions(params);
-    long count = jdbc.queryForObject("SELECT COUNT(*) FROM report_row" + where, params, Long.class);
+    long count = db.queryForObject("SELECT COUNT(*) FROM " + table + where, params, Long.class);
     var rows =
-        jdbc.query(
-            "SELECT payload FROM report_row" + where + order + " LIMIT :limit OFFSET :offset",
+        db.query(
+            "SELECT payload FROM " + table + where + order + " LIMIT :limit OFFSET :offset",
             params,
             (rs, i) -> json.parse(rs.getString(1)));
     return new Page(rows, count, page, size);
@@ -95,11 +134,62 @@ public class ReportController {
       @RequestParam(defaultValue = "fields") String layout,
       HttpServletResponse response)
       throws IOException {
-    mode.require("DEMO");
     var params = new HashMap<String, Object>();
     params.put("dataset", dataset);
     params.put("section", section);
-    JsonNode fields = fields(params);
+    if (isLiveBalance(dataset, section)) {
+      balance.read(
+          filter,
+          params,
+          (db, table) -> {
+            try {
+              exportRows(
+                  db,
+                  table,
+                  dataset,
+                  section,
+                  filter,
+                  params,
+                  LiveBalanceLedger.FIELDS,
+                  sort,
+                  directionOrder,
+                  layout,
+                  response);
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
+            return null;
+          });
+      return;
+    }
+    mode.require("DEMO");
+    exportRows(
+        jdbc,
+        "report_row",
+        dataset,
+        section,
+        filter,
+        params,
+        fields(params),
+        sort,
+        directionOrder,
+        layout,
+        response);
+  }
+
+  private void exportRows(
+      NamedParameterJdbcTemplate db,
+      String table,
+      String dataset,
+      String section,
+      ReportFilter filter,
+      Map<String, Object> params,
+      JsonNode fields,
+      String sort,
+      String directionOrder,
+      String layout,
+      HttpServletResponse response)
+      throws IOException {
     String order = orderBy(fields, sort, directionOrder, params);
     String where = filter.conditions(params);
     response.setContentType("text/csv;charset=utf-8");
@@ -119,14 +209,15 @@ public class ReportController {
     } else {
       writer.print(trade.header());
     }
-    jdbc.query(
-        "SELECT payload FROM report_row" + where + order,
+    int[] rank = {0};
+    db.query(
+        "SELECT payload FROM " + table + where + order,
         params,
         (RowCallbackHandler)
             (ResultSet rs) -> {
               var row = json.parse(rs.getString(1));
               if (dealer != null) {
-                writer.print("\r\n" + dealer.row(row, rs.getRow()));
+                writer.print("\r\n" + dealer.row(row, ++rank[0]));
                 return;
               }
               if (trade != null) {
@@ -147,7 +238,13 @@ public class ReportController {
 
   private static String orderBy(
       JsonNode fields, String sort, String direction, Map<String, Object> args) {
-    if (sort.isEmpty()) return " ORDER BY id";
+    boolean balance =
+        "hub-balance".equals(args.get("dataset")) && "rows".equals(args.get("section"));
+    if (sort.isEmpty()) {
+      if (!balance) return " ORDER BY id";
+      sort = "dealTimeUtc";
+      direction = "desc";
+    }
     boolean valid = false;
     for (var field : fields)
       if (field.asText().equals(sort)) {
@@ -159,9 +256,10 @@ public class ReportController {
         || !(direction.equals("asc") || direction.equals("desc")))
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sort");
     args.put("sortPath", "$." + sort);
-    return " ORDER BY JSON_EXTRACT(payload,:sortPath) "
-        + (direction.equals("desc") ? "DESC" : "ASC")
-        + ",id";
+    String key = "JSON_EXTRACT(payload,:sortPath)";
+    if (balance && (sort.equals("login") || sort.equals("dealId")))
+      key = "CAST(JSON_UNQUOTE(" + key + ") AS DECIMAL(20,0))";
+    return " ORDER BY " + key + (direction.equals("desc") ? " DESC" : " ASC") + ",id";
   }
 
   private JsonNode fields(Map<String, Object> params) {

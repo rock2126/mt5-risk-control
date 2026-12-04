@@ -38,7 +38,7 @@ public class SettingsController {
 
   @GetMapping
   public List<?> list(@PathVariable String kind) {
-    if ("category".equals(kind)) return categories.forMode(mode.name());
+    if ("category".equals(kind)) return categories.forMode(mode.name()).mappings();
     return jdbc.query(
         "SELECT id,revision,config FROM risk_setting WHERE kind=? AND data_mode=? ORDER BY id",
         (rs, i) -> {
@@ -47,6 +47,12 @@ public class SettingsController {
         },
         kind,
         mode.name());
+  }
+
+  @GetMapping("/options")
+  public List<String> categoryOptions(@PathVariable String kind) {
+    if (!kind.equals("category")) throw invalid();
+    return categories.options(mode.name());
   }
 
   public record CategoryMatch(
@@ -61,13 +67,15 @@ public class SettingsController {
   public CategoryMatch resolve(@PathVariable String kind, @RequestParam String symbol) {
     if (!kind.equals("category") || symbol.isBlank() || symbol.length() > 128) throw invalid();
     String name = symbol.strip();
-    var mappings = categories.forMode(mode.name());
-    return SymbolCategories.match(mappings, name)
+    var rules = categories.forMode(mode.name());
+    int count = rules.mappings().size();
+    return rules
+        .match(name)
         .map(
             row ->
                 new CategoryMatch(
-                    name, row.category(), row.id(), row.pattern(), row.priority(), mappings.size()))
-        .orElse(new CategoryMatch(name, null, null, null, null, mappings.size()));
+                    name, row.category(), row.id(), row.pattern(), row.priority(), count))
+        .orElse(new CategoryMatch(name, rules.directoryCategory(name), null, null, null, count));
   }
 
   @PostMapping
@@ -130,16 +138,21 @@ public class SettingsController {
     audit.record(actor.getName(), kind + ".delete", id);
   }
 
-  private static void validate(String kind, ObjectNode config) {
+  private void validate(String kind, ObjectNode config) {
     if ("category".equals(kind)) {
       config.retain("category", "pattern", "priority");
-      if (text(config, "category")
+      if (config.path("category").isTextual()
           && text(config, "pattern")
           && config.path("priority").isIntegralNumber()
           && config.path("priority").canConvertToInt()) {
         int priority = config.get("priority").intValue();
-        String category = config.get("category").asText().strip().toUpperCase(Locale.ROOT);
-        if (priority < 0 || priority > 100000 || category.length() > 64) throw invalid();
+        if (priority < 0 || priority > 100000) throw invalid();
+        String category =
+            categories.canonical(mode.name(), config.get("category").asText().strip());
+        if (category == null)
+          throw new ResponseStatusException(
+              HttpStatus.BAD_REQUEST, "Choose a category from the product directory");
+        config.put("catalogSelection", true);
         config.put("category", category);
         config.put("pattern", config.get("pattern").asText().strip());
         return;

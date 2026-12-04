@@ -1,6 +1,7 @@
 package com.vts.lex.risk.engine;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.vts.lex.risk.source.ProductCatalog;
 import java.time.*;
 import java.util.*;
 
@@ -110,23 +111,7 @@ record MarketEvent(
   }
 
   String category() {
-    String path = text("symbolPath").replace('/', '\\');
-    int separator = path.indexOf('\\');
-    if (separator > 0) {
-      String folder = path.substring(0, separator);
-      int suffix = folder.indexOf('.');
-      return (suffix > 0 ? folder.substring(0, suffix) : folder).toUpperCase(Locale.ROOT);
-    }
-    if (!text("category").isEmpty()) return text("category").toUpperCase(Locale.ROOT);
-    String core = PortfolioRules.core(symbol).toUpperCase(Locale.ROOT);
-    if (core.matches("^(XAU|XAG|XPT).*")) return "Metal";
-    if (core.matches("^(BTC|ETH|SOL|XRP).*")) return "Crypto";
-    return switch (core) {
-      case "US30", "SP500", "NAS100", "GER40", "UK100", "HK50", "AUS200", "JP225" -> "Index";
-      case "UKOIL", "USOIL", "NGAS" -> "Energy";
-      case "AAPL", "TSLA" -> "Stock";
-      default -> core.matches("[A-Z]{6}") ? "FX" : "Other";
-    };
+    return ProductCatalog.parentPath(text("symbolPath"));
   }
 
   int sign() {

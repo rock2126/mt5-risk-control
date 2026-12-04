@@ -42,13 +42,16 @@ function savedPositions(key: string, ids: Set<string>): GridStackWidget[] {
 export default function ReportLayout({
   name,
   panels,
+  editing: externalEditing,
 }: {
   name: string;
   panels: ReportPanel[];
+  editing?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const grid = useRef<GridStack>();
-  const [editing, setEditing] = useState(false);
+  const [localEditing, setEditing] = useState(false);
+  const editing = externalEditing ?? localEditing;
   const [revision, setRevision] = useState(0);
   const layoutKey = "lex:layout:v1:" + name;
   const identity = JSON.stringify(
@@ -125,20 +128,22 @@ export default function ReportLayout({
   }, [editing, revision, identity]);
   return (
     <>
-      <Space className="layout-toolbar">
-        <Button onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
-          {editing ? t("锁定布局") : t("编辑布局")}
-        </Button>
-        <Button
-          onClick={() => {
-            localStorage.removeItem(layoutKey);
-            setEditing(false);
-            setRevision((v) => v + 1);
-          }}
-        >
-          {t("重置布局")}
-        </Button>
-      </Space>
+      {externalEditing === undefined && (
+        <Space className="layout-toolbar">
+          <Button onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
+            {editing ? t("锁定布局") : t("编辑布局")}
+          </Button>
+          <Button
+            onClick={() => {
+              localStorage.removeItem(layoutKey);
+              setEditing(false);
+              setRevision((v) => v + 1);
+            }}
+          >
+            {t("重置布局")}
+          </Button>
+        </Space>
+      )}
       <div
         className={"grid-stack report-layout" + (editing ? " is-editing" : "")}
         ref={container}

@@ -6,7 +6,7 @@ import com.vts.lex.risk.SymbolCategories;
 import java.util.*;
 
 final class TradeRules {
-  static List<Hit> evaluate(int type, RuleWindow w, List<SymbolCategories.Mapping> mappings) {
+  static List<Hit> evaluate(int type, RuleWindow w, SymbolCategories.Rules mappings) {
     MarketEvent e = w.event();
     if (!RuleScope.matches(w.config(), e, false)) return List.of();
     List<Hit> out = new ArrayList<>();
@@ -209,9 +209,14 @@ final class TradeRules {
     if (chain >= w.threshold("minEntries")) hit(out, dimension, chain, e, "连续递增加仓");
   }
 
-  private static String categoryOf(MarketEvent event, List<SymbolCategories.Mapping> mappings) {
-    return SymbolCategories.match(mappings, event.symbol())
+  private static String categoryOf(MarketEvent event, SymbolCategories.Rules mappings) {
+    return mappings
+        .match(event.symbol())
         .map(SymbolCategories.Mapping::category)
-        .orElseGet(event::category);
+        .orElseGet(
+            () -> {
+              String category = mappings.directoryCategory(event.symbol());
+              return category != null ? category : event.category();
+            });
   }
 }

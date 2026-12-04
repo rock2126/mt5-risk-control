@@ -1,0 +1,231 @@
+.balance-detail,
+.grid-stack-item-content:has(.balance-metric) {
+  --balance-up: #32d6a0;
+  --balance-down: #ff798d;
+}
+[data-theme="light"]
+  :is(
+    .balance-detail,
+    .grid-stack-item-content:has(.balance-metric)
+  ) {
+  --balance-up: #087c53;
+  --balance-down: #bd3149;
+}
+.report-layout .grid-stack-item-content:has(.balance-metric) {
+  --tone: var(--accent);
+  --gradient-end: #29c8e2;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tone) 8%, var(--panel)),
+    var(--panel)
+  );
+  padding: 13px 16px 12px;
+  overflow: auto;
+  background-clip: padding-box;
+}
+.grid-stack-item-content:has(
+    .balance-metric[data-tone="positive"]
+  ) {
+  --tone: var(--balance-up);
+}
+.grid-stack-item-content:has(
+    .balance-metric[data-tone="negative"]
+  ) {
+  --tone: var(--balance-down);
+  --gradient-end: #ed8b54;
+}
+.grid-stack-item-content:has(.balance-metric)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--tone), var(--gradient-end));
+}
+.report-layout .grid-stack-item-content:has(.balance-metric) .panel-handle {
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.balance-metric strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.balance-metric small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.balance-metric[data-tone="positive"] strong,
+.balance-amount[data-tone="positive"] {
+  color: var(--balance-up);
+}
+.balance-metric[data-tone="negative"] strong,
+.balance-amount[data-tone="negative"] {
+  color: var(--balance-down);
+}
+.report-layout .grid-stack-item-content:has(.balance-detail) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.report-layout .grid-stack-item-content:has(.balance-detail) .panel-handle {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+.report-layout .grid-stack-item-content:has(.balance-detail) .panel-action {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+}
+.balance-detail {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.balance-table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.balance-detail table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.balance-detail th,
+.balance-detail td {
+  padding: 8px 10px;
+  white-space: nowrap;
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+}
+.balance-detail th {
+  position: sticky;
+  top: 0;
+  background: var(--sider-top);
+  z-index: 1;
+  padding-block: 0;
+  color: var(--muted);
+}
+.balance-detail th button {
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.balance-detail th button:hover,
+.balance-detail td a:hover {
+  color: var(--accent);
+}
+.balance-detail .balance-number {
+  text-align: right;
+}
+.balance-detail tbody tr:hover td {
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+}
+.balance-detail td a {
+  text-decoration: none;
+  color: inherit;
+}
+.balance-detail td a:hover {
+  text-decoration: underline;
+}
+.balance-sort {
+  font-size: 0.8em;
+  color: var(--accent);
+  margin-inline-start: 3px;
+}
+.balance-amount {
+  font-weight: 550;
+}
+.balance-kind {
+  display: inline-block;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  background-color: color-mix(in srgb, var(--muted) 7%, var(--panel));
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.balance-kind:is(
+    [data-kind="deposit"],
+    [data-kind="refund_wd"],
+    [data-kind="transfer_in"],
+    [data-kind="refund_tf"]
+  ) {
+  color: var(--balance-up);
+  background: color-mix(in srgb, var(--balance-up) 9%, var(--panel));
+}
+.balance-kind:is([data-kind="withdraw"], [data-kind="transfer_out"]) {
+  color: var(--balance-down);
+  background: color-mix(in srgb, var(--balance-down) 10%, var(--panel));
+}
+.balance-detail td.balance-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 24px;
+}
+.balance-pager {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.balance-pager button,
+.balance-pager select {
+  color: var(--text);
+  background: var(--panel-top);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  padding: 4px 7px;
+  cursor: pointer;
+}
+.balance-pager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.balance-pager label {
+  margin-inline-start: 6px;
+}
+.balance-pager span:last-child {
+  margin-inline-start: auto;
+}

@@ -123,6 +123,15 @@ h3 {
 .table-toolbar {
   margin: 8px 0 16px;
 }
+.ant-select-dropdown.full-label-popup {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+.full-label-popup .ant-select-item-option-content {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
 .panel,
 .metric {
   background: linear-gradient(var(--panel-top), var(--panel) 180px);

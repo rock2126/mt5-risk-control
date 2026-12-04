@@ -34,7 +34,8 @@ public record ReportFilter(
     String holdOp,
     Integer holdSecs,
     LocalDateTime fromAt,
-    LocalDateTime toAt) {
+    LocalDateTime toAt,
+    Boolean serverClock) {
 
   private static final Map<String, String> HOLD_OPERATORS =
       Map.of("lt", "<", "le", "<=", "eq", "=", "ge", ">=", "gt", ">");
@@ -77,7 +78,8 @@ public record ReportFilter(
       sql.any("symbolFilter", symbol, p -> "symbol LIKE :" + p + " ESCAPE '!'", ReportFilter::mask);
     }
     sql.range("event_day", "event", from, to);
-    if (fromAt != null || toAt != null) {
+    if ((fromAt != null || toAt != null)
+        && !(params.containsKey("liveBalance") && Boolean.TRUE.equals(serverClock))) {
       String instant = "CAST(LEFT(payload->>'$.dealTimeUtc',26) AS DATETIME(6))";
       if (fromAt != null) {
         sql.where.append(" AND ").append(instant).append(">=:fromAt");
@@ -103,8 +105,10 @@ public record ReportFilter(
     if (present(book)) {
       // This classification belongs to the frozen demo. Live routing has its own source of truth.
       sql.exact(
-          "CASE UPPER(SUBSTRING_INDEX(group_name,CHAR(92),-1)) WHEN 'A' THEN 'a' WHEN 'VIP' THEN"
-              + " 'hybrid' WHEN 'H' THEN 'hybrid' ELSE 'b' END",
+          params.containsKey("liveBalance")
+              ? "book_group"
+              : "CASE UPPER(SUBSTRING_INDEX(group_name,CHAR(92),-1)) WHEN 'A' THEN 'a' WHEN 'VIP'"
+                  + " THEN 'hybrid' WHEN 'H' THEN 'hybrid' ELSE 'b' END",
           "book",
           book);
     }

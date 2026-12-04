@@ -1,9 +1,13 @@
 package com.vts.lex.risk.source;
 
 import com.vts.lex.risk.DataMode;
+import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Resolve a catalog by source identity: two brokers on one platform may list different contracts.
@@ -16,6 +20,10 @@ public class ProductCatalog {
   private final Mt5SymbolDirectory paths;
   private final VtsTradingDatabase vts;
   private final VtsSymbolDirectory vtsSymbols;
+
+  private record CachedProducts(Optional<List<Product>> products, Instant expires) {}
+
+  private final Map<Long, CachedProducts> categoryCache = new ConcurrentHashMap<>();
 
   public ProductCatalog(
       DataMode mode,
@@ -47,7 +55,45 @@ public class ProductCatalog {
     mode.requireSource(source);
     String intake =
         jdbc.queryForObject("SELECT intake FROM risk_source WHERE id=?", String.class, source);
-    if (mode.name().equals("DEMO") && !"api".equals(intake))
+    return read(source, mode.name(), intake);
+  }
+
+  // The caller supplies source identities selected for the current workspace. Collectors already
+  // refresh native paths during intake, so engine batches never open an external catalog
+  // connection.
+  public Optional<List<Product>> categoryProducts(
+      long source, String workspace, String intake, boolean engine) {
+    boolean nativeCatalog = source == 103 && mt5.configured() || source == 102 && vts.configured();
+    CachedProducts cached = categoryCache.get(source);
+    if (cached != null && Instant.now().isBefore(cached.expires()) && (engine || nativeCatalog))
+      return cached.products();
+    if (nativeCatalog && engine) {
+      var directory = source == 103 ? paths.paths() : vtsSymbols.paths();
+      if (directory.isEmpty()) return Optional.empty();
+      return Optional.of(
+          directory.entrySet().stream()
+              .map(entry -> productPath(entry.getKey(), entry.getValue()))
+              .toList());
+    }
+    Optional<List<Product>> available;
+    try {
+      available = Optional.of(read(source, workspace, intake).products());
+    } catch (ResponseStatusException error) {
+      if (!nativeCatalog || !error.getStatusCode().equals(HttpStatus.SERVICE_UNAVAILABLE))
+        throw error;
+      // A disconnected broker must not hide the reachable product directories in this workspace.
+      available = Optional.empty();
+    }
+    categoryCache.put(source, new CachedProducts(available, Instant.now().plusSeconds(30)));
+    return available;
+  }
+
+  private static Product productPath(String symbol, String path) {
+    return new Product(symbol, path, parentPath(path), null, null, null);
+  }
+
+  private Catalog read(long source, String workspace, String intake) {
+    if (workspace.equals("DEMO") && !"api".equals(intake))
       return new Catalog(
           "snapshot",
           jdbc.query(
@@ -111,8 +157,9 @@ WHERE n=1 ORDER BY symbol
             source));
   }
 
-  private static String parentPath(String path) {
+  public static String parentPath(String path) {
     if (path == null) return "";
+    path = path.replace('/', '\\');
     int index = path.lastIndexOf('\\');
     return index < 0 ? "" : path.substring(0, index);
   }

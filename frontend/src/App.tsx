@@ -1,4 +1,5 @@
 import TradingPageTitle from "./components/TradingPageTitle";
+import BalanceReport from "./pages/analytics/BalanceReport";
 import type { Rule, RuleSchema } from "./api/types";
 import { TradingReportContext } from "./components/Results";
 import Brand from "./components/Brand";
@@ -239,6 +240,14 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
     page = <Alert message={t("没有执行权限")} type="warning" />;
   else
     switch (route) {
+      case "hub-balance":
+        page = (
+          <BalanceReport
+            readProfiles={session.permissions.includes("SETTING_READ")}
+            writeProfiles={session.permissions.includes("SETTING_WRITE")}
+          />
+        );
+        break;
       case "liquidity":
         page = (
           <Liquidity editable={session.permissions.includes("LP_WRITE")} />

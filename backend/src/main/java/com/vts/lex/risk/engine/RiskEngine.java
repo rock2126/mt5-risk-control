@@ -139,7 +139,7 @@ ON DUPLICATE KEY UPDATE sequence_no=VALUES(sequence_no)
                                 && "category"
                                     .equals(r.data().path("params").path("aggregation").asText()))
             ? categories.forSource(source)
-            : List.<SymbolCategories.Mapping>of();
+            : SymbolCategories.Rules.EMPTY;
     int accepted = 0, duplicates = 0, alerts = 0;
     Timestamp watermark =
         jdbc.queryForObject(
@@ -212,7 +212,7 @@ AND (NOT EXISTS(SELECT 1 FROM mt5_history_cursor) OR EXISTS(SELECT 1 FROM mt5_hi
                 Boolean.class))) {
       activeRules = activeRules.stream().filter(r -> historyKinds(r.type()).isEmpty()).toList();
     }
-    evaluate(source, activeRules, MarketEvent.from(marker), List.of());
+    evaluate(source, activeRules, MarketEvent.from(marker), SymbolCategories.Rules.EMPTY);
   }
 
   /**
@@ -387,7 +387,7 @@ VALUES(?,?,?,'account',?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)
   }
 
   private int evaluate(
-      long source, List<Config> rules, MarketEvent event, List<SymbolCategories.Mapping> mappings) {
+      long source, List<Config> rules, MarketEvent event, SymbolCategories.Rules mappings) {
     List<Config> due = new ArrayList<>();
     for (var rule : rules) {
       if (EVENT_TYPES.contains(rule.type())) {

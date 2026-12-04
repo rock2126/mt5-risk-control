@@ -182,6 +182,32 @@ export async function verifyTradingCenter(page, origin, capture) {
   });
   for (const width of [1440, 1024, 768, 375]) {
     await page.setViewportSize({ width, height: 900 });
+    if (width === 1440 || width === 375) {
+      await open("hub-abadmin");
+      await page.getByRole("tab", { name: "查询快照与下钻" }).click();
+      const select = page.getByRole("combobox", { name: "明细类型" });
+      await select.press("ArrowDown");
+      await page.getByRole("option", { name: "对账", exact: true }).click();
+      await select.press("ArrowDown");
+      const popup = page.locator(".ant-select-dropdown:visible");
+      await popup.getByText("STP 路由规则", { exact: true }).waitFor();
+      assert.ok(
+        await popup.evaluate((el) => {
+          const bounds = el.getBoundingClientRect();
+          return (
+            bounds.left >= -1 &&
+            bounds.right <= innerWidth + 1 &&
+            [...el.querySelectorAll(".ant-select-item-option-content")].every(
+              (label) =>
+                label.clientWidth >= label.scrollWidth - 1 &&
+                label.clientHeight >= label.scrollHeight - 1,
+            )
+          );
+        }),
+        `明细类型在 ${width}px 宽度应完整显示所有选项`,
+      );
+      await select.press("Escape");
+    }
     for (const route of ["hub-risk", "hub-nop", "hub-symrisk"]) {
       await open(route);
       const metrics = page.locator(

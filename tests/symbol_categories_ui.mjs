@@ -4,7 +4,7 @@ export async function verifySymbolCategories(
   page,
   origin,
   capture,
-  writable = false,
+  writable = false
 ) {
   await page.goto(origin + "/?mode=demo#/symcat");
   const panel = page.locator(".symbol-categories");
@@ -12,11 +12,11 @@ export async function verifySymbolCategories(
   await panel.getByText("XAU*", { exact: true }).first().waitFor();
   assert.deepEqual(
     await panel.locator("thead").first().locator("th").allTextContents(),
-    ["ID", "优先级", "匹配模式", "分类", "更新时间", "操作"],
+    ["ID", "优先级", "匹配模式", "分类", "更新时间", "操作"]
   );
   await input.fill("xauusd.b");
   await input.press("Enter");
-  await panel.getByRole("status").filter({ hasText: "METALS" }).waitFor();
+  await panel.getByRole("status").filter({ hasText: "Metals" }).waitFor();
   assert.match(await panel.getByRole("status").innerText(), /XAU\*.*10/);
   await capture(page, "symbol-categories");
   await input.fill("UNKNOWN_CAT_TEST");
@@ -26,16 +26,28 @@ export async function verifySymbolCategories(
   const dialog = page.getByRole("dialog");
   assert.equal(await dialog.getByRole("spinbutton").inputValue(), "100");
   await dialog.getByText(/数字越小越先匹配/).waitFor();
-  const category = dialog.getByRole("combobox", { name: "分类", exact: true });
+  const category = dialog.getByRole("combobox", { name: /分类/ });
   await category.click();
   const choices = page.locator(
-    ".ant-select-dropdown:visible .ant-select-item-option-content",
+    ".ant-select-dropdown:visible .ant-select-item-option-content"
   );
   for (const name of ["Forex", "Indices", "Metals"]) {
     await choices.filter({ hasText: new RegExp("^" + name + "$") }).waitFor();
   }
+  assert.equal(
+    await choices.filter({ hasText: /^(FX_JPY|CRYPTO)$/ }).count(),
+    0
+  );
+  await category.fill("made_up_bucket");
+  await page.locator(".ant-select-dropdown:visible .ant-empty").waitFor();
+  await category.press("Enter");
+  assert.equal(await dialog.locator(".ant-select-selection-item").count(), 0);
+  await category.fill("met");
   await choices.filter({ hasText: /^Metals$/ }).click();
-  assert.equal(await category.inputValue(), "Metals");
+  assert.equal(
+    await dialog.locator(".ant-select-selection-item").innerText(),
+    "Metals"
+  );
   await capture(page, "symbol-category-form");
   if (!writable) {
     await dialog.getByRole("button", { name: /取\s*消/ }).click();
@@ -44,14 +56,15 @@ export async function verifySymbolCategories(
   await dialog.getByLabel("品种匹配模式").fill("QA_UI_*");
   await dialog.getByRole("button", { name: /保\s*存/ }).click();
   const row = panel.getByRole("row").filter({ hasText: "QA_UI_*" });
-  await row.getByText("METALS", { exact: true }).waitFor();
+  await row.getByText("Metals", { exact: true }).waitFor();
   await row.getByRole("button", { name: /编\s*辑/ }).click();
-  await dialog.getByLabel("分类", { exact: true }).fill("updated_bucket");
+  await dialog.locator(".ant-select-selector").click();
+  await choices.filter({ hasText: /^Forex$/ }).click();
   await dialog.getByRole("button", { name: /保\s*存/ }).click();
-  await row.getByText("UPDATED_BUCKET", { exact: true }).waitFor();
+  await row.getByText("Forex", { exact: true }).waitFor();
   await panel.getByRole("button", { name: /刷\s*新/ }).click();
   await row.getByRole("button", { name: /删\s*除/ }).click();
-  await dialog.getByText(/QA_UI_\* → UPDATED_BUCKET/).waitFor();
+  await dialog.getByText(/QA_UI_\* → Forex/).waitFor();
   await dialog.getByRole("button", { name: /删\s*除/ }).click();
   await row.waitFor({ state: "detached" });
 }

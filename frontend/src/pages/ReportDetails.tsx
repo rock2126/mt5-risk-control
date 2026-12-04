@@ -151,6 +151,8 @@ export default function ReportDetails({
       <Space wrap className="table-toolbar">
         <Select
           aria-label={t("明细类型")}
+          popupMatchSelectWidth={false}
+          classNames={{ popup: { root: "full-label-popup" } }}
           value={section}
           options={sections.map((value) => ({ value, label: name(value) }))}
           onChange={(s) => {
@@ -170,6 +172,8 @@ export default function ReportDetails({
         />
         <Select
           aria-label={t("已采集查询条件")}
+          popupMatchSelectWidth={false}
+          classNames={{ popup: { root: "full-label-popup" } }}
           style={{ minWidth: 185, maxWidth: "100%" }}
           value={selected?.id}
           loading={choices.loading}

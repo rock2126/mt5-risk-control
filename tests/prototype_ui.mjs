@@ -1,4 +1,5 @@
 import { verifyTradingCenter } from "./trading_center_ui.mjs";
+import { verifyBalance } from "./balance_ui.mjs";
 import { verifySymbolCategories } from "./symbol_categories_ui.mjs";
 import { verifyDirectories } from "./directories_ui.mjs";
 import { verifyAlertDetails } from "./alert_details_ui.mjs";
@@ -159,7 +160,7 @@ try {
       "aggregate",
     ],
     "hub-eodpos": ["kpi", "chart", "table"],
-    "hub-balance": ["kpi", "table"],
+    "hub-balance": ["deposit", "withdraw", "refund-wd", "net", "transfer-in", "transfer-out", "refund-tf", "internal-net", "count", "table"],
     "hub-symrisk": ["kpi", "chart", "table", "abpnl", "srvpnl"],
     "hub-country": [
       "kpi",
@@ -235,6 +236,7 @@ try {
   }
 
   await verifyTradingCenter(page, origin, capture);
+  await verifyBalance(page, origin, capture);
   await page.goto(origin + "/#/hub-risk");
   const exposure = page.locator('[gs-id="exposure"]');
   await exposure.locator("tbody tr[data-row-key]").first().waitFor();

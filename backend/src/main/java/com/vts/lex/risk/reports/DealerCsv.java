@@ -126,7 +126,14 @@ enum DealerCsv {
                 key ->
                     key.equals("category")
                         ? ReportController.quote(ReportSymbol.category(row.path("symbol").asText()))
-                        : cell(key, row.path(key), rank))
+                        : cell(
+                            key,
+                            this == BALANCE
+                                    && key.equals("dealTimeUtc")
+                                    && row.hasNonNull("dealTimeServer")
+                                ? row.get("dealTimeServer")
+                                : row.path(key),
+                            rank))
             .toList());
   }
 
