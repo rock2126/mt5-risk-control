@@ -1,0 +1,347 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+const base = new URL(process.argv[2]).origin + "/";
+const expected = JSON.parse(
+  fs.readFileSync(new URL("../docs/risk-metric-parity.json", import.meta.url)),
+).map((metric) => metric.original.value);
+const password =
+  process.env.LEX_ADMIN_PASSWORD || process.env.FINCTRA_ADMIN_PASSWORD;
+if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
+(async () => {
+  const macChrome =
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  const executablePath =
+    process.env.CHROME_EXECUTABLE ||
+    (process.platform === "darwin" && fs.existsSync(macChrome)
+      ? macChrome
+      : undefined);
+  const browser = await chromium.launch({ executablePath, headless: true });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 1000 },
+    });
+    const errors = [];
+    const pending = new Set();
+    let lastResponse = Date.now();
+    page.on("request", (request) => {
+      if (
+        request.resourceType() !== "eventsource" &&
+        new URL(request.url()).pathname.startsWith("/api/")
+      )
+        pending.add(request);
+    });
+    function completed(request) {
+      if (pending.delete(request)) lastResponse = Date.now();
+    }
+    page.on("requestfinished", completed);
+    page.on("requestfailed", completed);
+    async function waitForReport() {
+      const started = Date.now();
+      // The persistent alert stream stays open while report queries can spawn detail requests.
+      while (
+        pending.size ||
+        Date.now() - Math.max(started, lastResponse) < 350
+      ) {
+        if (Date.now() - started > 25000)
+          throw Error(
+            "Report requests did not settle at " + new URL(page.url()).hash,
+          );
+        await new Promise((resolve) => setTimeout(resolve, 75));
+      }
+    }
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base);
+    await page.getByLabel("用户名").waitFor();
+    const picker = page.getByRole("combobox", {
+      name: /^(Language|切换语言)$/,
+    });
+    const globe = page.locator(".language-switch");
+    await globe.getByText("🌐", { exact: true }).waitFor();
+    const trigger = await globe.boundingBox();
+    assert.ok(trigger && trigger.width === 66 && trigger.height === 32);
+    await picker.focus();
+    assert.equal(
+      await globe.evaluate((el) => getComputedStyle(el).outlineStyle),
+      "solid",
+    );
+    await picker.selectOption("en");
+    await page.getByRole("heading", { name: "Login", exact: true }).waitFor();
+    await picker.selectOption("zh");
+    await page.getByLabel("用户名").waitFor();
+    if (
+      (await page
+        .getByRole("combobox", { name: /^(Language|切换语言)$/ })
+        .locator("option")
+        .count()) !== 2
+    )
+      throw Error("Login language options");
+    const logo = page.getByRole("img", { name: "LEX Markets", exact: true });
+    await logo.waitFor();
+    if (!(await logo.evaluate((el) => el.complete && el.naturalWidth > 0)))
+      throw Error("Login logo failed to load");
+    const iconUrl = await page.locator("link[rel=icon]").getAttribute("href");
+    if (!(await page.request.get(new URL(iconUrl, base).href)).ok())
+      throw Error("Favicon unavailable");
+    if (/finctra/i.test(await page.locator("body").innerText()))
+      throw Error("Old brand on login");
+    const card = await page.locator(".login-card").boundingBox();
+    if (card.width !== 392) throw Error("login card width");
+    await page.setViewportSize({ width: 375, height: 812 });
+    if (
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      )
+    )
+      throw Error("mobile overflow");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.getByLabel("用户名").fill("admin");
+    await page.getByLabel("密码", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "登录", exact: true }).click();
+    await page.locator("main .console-dashboard").waitFor();
+    const routes = JSON.parse(
+      fs.readFileSync(
+        new URL("./fixtures/prototype-routes.json", import.meta.url),
+      ),
+    );
+    const aliases = {
+      symcat: "category",
+      account: "accounts",
+      operlog: "audit",
+      datasource: "sources",
+    };
+    const captureDir = process.env.LEX_ROUTE_CAPTURE_DIR;
+    if (captureDir) fs.mkdirSync(captureDir, { recursive: true });
+    for (const route of routes) {
+      await page.goto(base + "?mode=demo#/" + route);
+      await page
+        .locator('main[data-route="' + (aliases[route] ?? route) + '"] h1')
+        .waitFor();
+      if (
+        /finctra/i.test(
+          (await page.title()) +
+            " " +
+            (await page.locator("header").innerText()),
+        )
+      )
+        throw Error("Old brand: " + route);
+      if (captureDir) {
+        await waitForReport();
+        await page
+          .locator("main .ant-spin-spinning")
+          .first()
+          .waitFor({ state: "hidden" });
+        await page.screenshot({
+          path: path.join(captureDir, route + ".png"),
+          animations: "disabled",
+        });
+      }
+      if (route === "profile")
+        await page
+          .getByRole("button", { name: "修改密码", exact: true })
+          .waitFor();
+    }
+    console.log(
+      "Verified all " +
+        routes.length +
+        " original page links and LEX workspace branding",
+    );
+    if (process.argv.includes("--capture-routes")) return;
+    await page.goto(base + "?mode=demo#/datasource");
+    await page.getByRole("button", { name: "新增数据源", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByText("通过事件 API 接入此数据源")
+      .waitFor();
+    await page.getByRole("dialog").locator(".ant-modal-close").click();
+    const rules = await (
+      await page.request.get(base + "api/rules?mode=demo")
+    ).json();
+    await page.goto(base + "?mode=demo#/rules?type=" + rules[0].type);
+    await page
+      .locator("main")
+      .getByRole("button", { name: /^复\s*制$/ })
+      .first()
+      .click();
+    const copy = page.getByRole("dialog");
+    await copy.getByRole("button", { name: /^预\s*览$/ }).click();
+    await copy.getByText("新规则默认停用").waitFor();
+    await copy.locator(".ant-modal-close").click();
+    await page
+      .getByRole("button", { name: "批量复制规则", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText("目标数据源", { exact: true })
+      .waitFor();
+    await page.getByRole("dialog").locator(".ant-modal-close").click();
+    await page.goto(base + "?mode=demo#/dashboard");
+    const tabs = page.locator("header .workspace-tabs");
+    await tabs.getByRole("link", { name: "平台管理", exact: true }).click();
+    await page.getByRole("menuitem", { name: "用户管理", exact: true }).click();
+    await page.getByRole("heading", { name: "用户管理" }).waitFor();
+    await page.getByRole("button", { name: "新增用户" }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("dialog").locator("button.ant-modal-close").click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await tabs.getByRole("link", { name: "LEX Hub", exact: true }).click();
+    await page.getByRole("menuitem", { name: "风险总览", exact: true }).click();
+    await page.locator(".risk-indicator strong").first().waitFor();
+    const values = await page
+      .locator(".risk-indicator strong")
+      .allTextContents();
+    if (JSON.stringify(values) !== JSON.stringify(expected))
+      throw Error("18 metrics differ: " + JSON.stringify(values));
+    const expectedDeltas = JSON.parse(
+      fs.readFileSync(
+        new URL("../docs/risk-metric-parity.json", import.meta.url),
+      ),
+    ).map((metric) => metric.original.delta);
+    const deltas = await page
+      .locator(".risk-indicator small")
+      .allTextContents();
+    for (const [i, delta] of expectedDeltas.entries()) {
+      if (delta.endsWith("%") && delta !== deltas[i])
+        throw Error("Risk metric change differs at " + i + ": " + deltas[i]);
+    }
+    await page.getByRole("button", { name: "编辑布局" }).click();
+    const panel = page.locator(".grid-stack-item").first();
+    const handle = panel.locator(".ui-resizable-se");
+    await panel.hover();
+    await handle.waitFor({ state: "visible", timeout: 5000 });
+    const bounds = await handle.boundingBox();
+    if (!bounds) throw Error("Missing layout resize handle");
+    await page.mouse.move(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      bounds.x + bounds.width / 2 + 70,
+      bounds.y + bounds.height / 2 + 90,
+      { steps: 12 },
+    );
+    await page.mouse.up();
+    await page.waitForFunction(() =>
+      localStorage.getItem("lex:layout:v1:demo-risk-overview"),
+    );
+    const dimensions = await panel.getAttribute("gs-h");
+    await page.reload();
+    await page.locator(".grid-stack-item").first().waitFor();
+    if (
+      (await page.locator(".grid-stack-item").first().getAttribute("gs-h")) !==
+      dimensions
+    )
+      throw Error("Layout persistence");
+    await page.getByRole("button", { name: "重置布局" }).click();
+    await page.getByRole("tab", { name: "汇总", exact: true }).first().click();
+    await page.getByRole("button", { name: "显示列" }).click();
+    await page.locator(".column-list label").first().click();
+    await page.waitForFunction(
+      () => !document.querySelector(".column-list input").checked,
+    );
+    await page.reload();
+    await page.getByRole("tab", { name: "汇总", exact: true }).first().click();
+    await page.getByRole("button", { name: "显示列" }).click();
+    if (await page.locator(".column-list input").first().isChecked())
+      throw Error("column persistence");
+    await page.getByRole("button", { name: "显示列" }).click();
+    // Check every rendered menu destination in both modes. Live connector health is tested separately.
+    for (const mode of ["demo", "live"]) {
+      await page.goto(base + "?mode=" + mode + "#/dashboard");
+      let count = 0;
+      for (const area of ["RiskGuard", "LEX Hub", "平台管理"]) {
+        await tabs.getByRole("link", { name: area, exact: true }).click();
+        await page.waitForFunction(
+          (label) =>
+            document.querySelector("header .workspace-tabs [aria-current]")
+              ?.textContent === label,
+          area,
+        );
+        const menu = page.locator("aside .ant-menu-item");
+        await menu.first().waitFor();
+        const routes = await menu.allTextContents();
+        for (const label of routes) {
+          await page
+            .getByRole("menuitem", { name: label, exact: true })
+            .click();
+          await page.waitForFunction(
+            (title) => document.title === title + " · LEX",
+            label,
+          );
+          await page.waitForSelector("main[data-route] h1", {
+            state: "visible",
+          });
+          if (await page.getByText("页面不存在", { exact: true }).count())
+            throw Error("Missing route " + label);
+        }
+        count += routes.length;
+      }
+      console.log(
+        mode + " navigation: " + count + " entries in three workspaces",
+      );
+    }
+    await page.goto(base + "?mode=demo#/hub-account");
+    await page.getByRole("tab", { name: "查询快照与下钻" }).click();
+    await page.getByText("交易统计", { exact: true }).first().waitFor();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByRole("button", { name: "菜单", exact: true }).click();
+    await page
+      .locator(".mobile-drawer")
+      .getByRole("link", { name: "平台管理", exact: true })
+      .click();
+    await page.getByRole("button", { name: "菜单", exact: true }).click();
+    await page
+      .locator(".mobile-drawer")
+      .getByRole("menuitem", { name: "引擎状态", exact: true })
+      .click();
+    await page
+      .getByRole("heading", { name: "引擎状态", exact: true })
+      .waitFor();
+    if (
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth + 1,
+      )
+    )
+      throw Error("mobile engine layout overflow");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const languageSelect = page.getByRole("combobox", {
+      name: /^(Language|切换语言)$/,
+    });
+    const options = await languageSelect
+      .locator("option")
+      .evaluateAll((items) => items.map((el) => el.value));
+    if (JSON.stringify(options) !== JSON.stringify(["zh", "en"]))
+      throw Error("Unexpected language options");
+    await page.evaluate(() => localStorage.setItem("lex:language", "ja"));
+    await page.reload();
+    await page.waitForFunction(
+      () =>
+        document.documentElement.lang === "en" &&
+        localStorage.getItem("lex:language") === "en",
+    );
+    for (const language of ["zh", "en", "zh"]) {
+      await page
+        .getByRole("combobox", { name: /^(Language|切换语言)$/ })
+        .selectOption(language);
+      await page.waitForFunction(
+        (lang) => document.documentElement.lang === lang,
+        language === "zh" ? "zh-CN" : language,
+      );
+      await page.locator("main h1").first().waitFor();
+      const heading = await page.locator("main h1").innerText();
+      if (language !== "zh" && heading === "引擎状态")
+        throw Error("Locale did not change: " + language);
+    }
+    if (errors.length) throw Error(errors[0]);
+    console.log(
+      "Login layout at 1440/375, admin user dialog, 18 original KPI values, column persistence, grid resizing and zh/en language switching passed",
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(String(e));
+  process.exitCode = 1;
+});

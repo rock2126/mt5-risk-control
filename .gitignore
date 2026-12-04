@@ -2,4 +2,9 @@ node_modules/
 .env
 data/
 reference/
-web/dist/
+.DS_Store
+__pycache__/
+.ruff_cache/
+
+backend/target/
+frontend/dist/

@@ -1,0 +1,69 @@
+name: lex-risk
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${LEX_MYSQL_DATABASE:-lex_risk}
+      MYSQL_USER: ${LEX_MYSQL_USER:-lex_risk}
+      MYSQL_PASSWORD: ${LEX_DB_PASSWORD:-${FINCTRA_DB_PASSWORD:?database password required}}
+      MYSQL_ROOT_PASSWORD: ${LEX_DB_ROOT_PASSWORD:-${FINCTRA_DB_ROOT_PASSWORD:?root password required}}
+    volumes:
+      - risk_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--silent", "--host=127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 45
+    restart: unless-stopped
+  api:
+    deploy:
+      replicas: ${LEX_API_REPLICAS:-1}
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LEX_SESSION_COOKIE: ${LEX_SESSION_COOKIE:-LEX_RISK_SESSION}
+      LEX_JDBC_URL: ${LEX_JDBC_URL:-${FINCTRA_JDBC_URL:-jdbc:mysql://db:3306/${LEX_MYSQL_DATABASE:-lex_risk}?connectionTimeZone=UTC&rewriteBatchedStatements=true}}
+      LEX_DB_USER: ${LEX_DB_USER:-${FINCTRA_DB_USER:-${LEX_MYSQL_USER:-lex_risk}}}
+      LEX_DB_PASSWORD: ${LEX_DB_PASSWORD:-${FINCTRA_DB_PASSWORD}}
+      LEX_SECRET_KEY: ${LEX_SECRET_KEY:-${FINCTRA_SECRET_KEY:-}}
+      LEX_ADMIN_USER: ${LEX_ADMIN_USER:-${FINCTRA_ADMIN_USER:-admin}}
+      LEX_ADMIN_PASSWORD: ${LEX_ADMIN_PASSWORD:-${FINCTRA_ADMIN_PASSWORD:?admin password required}}
+      LEX_VIEWER_PASSWORD: ${LEX_VIEWER_PASSWORD:-${FINCTRA_VIEWER_PASSWORD:-}}
+      LEX_COOKIE_SECURE: ${LEX_COOKIE_SECURE:-${FINCTRA_COOKIE_SECURE:-true}}
+      LEX_POLL_MS: ${LEX_POLL_MS:-${FINCTRA_POLL_MS:-15000}}
+      LEX_VTS_HISTORY_DAYS: ${LEX_VTS_HISTORY_DAYS:-${FINCTRA_VTS_HISTORY_DAYS:-31}}
+      LEX_DEMO_FILE: ${LEX_DEMO_FILE:-${FINCTRA_DEMO_FILE:-}}
+      LEX_MT5_SNAPSHOT_JDBC_URL: ${LEX_MT5_SNAPSHOT_JDBC_URL:-${FINCTRA_MT5_SNAPSHOT_JDBC_URL:-}}
+      LEX_MT5_SNAPSHOT_USER: ${LEX_MT5_SNAPSHOT_USER:-${FINCTRA_MT5_SNAPSHOT_USER:-}}
+      LEX_MT5_SNAPSHOT_PASSWORD: ${LEX_MT5_SNAPSHOT_PASSWORD:-${FINCTRA_MT5_SNAPSHOT_PASSWORD:-}}
+      LEX_MT5_SERVER_ZONE: ${LEX_MT5_SERVER_ZONE:-${FINCTRA_MT5_SERVER_ZONE:-}}
+      LEX_MT5_URL: ${LEX_MT5_URL:-${FINCTRA_MT5_URL:-}}
+      LEX_MT5_LOGINS: ${LEX_MT5_LOGINS:-${FINCTRA_MT5_LOGINS:-}}
+      LEX_MT5_TOKEN: ${LEX_MT5_TOKEN:-${FINCTRA_MT5_TOKEN:-}}
+      LEX_MT5_OFFSET_MINUTES: ${LEX_MT5_OFFSET_MINUTES:-${FINCTRA_MT5_OFFSET_MINUTES:-}}
+      LEX_VTS_URL: ${LEX_VTS_URL:-${FINCTRA_VTS_URL:-}}
+      LEX_VTS_TOKEN: ${LEX_VTS_TOKEN:-${FINCTRA_VTS_TOKEN:-}}
+      LEX_VTS_JDBC_URL: ${LEX_VTS_JDBC_URL:-${FINCTRA_VTS_JDBC_URL:-}}
+      LEX_VTS_DB_USER: ${LEX_VTS_DB_USER:-${FINCTRA_VTS_DB_USER:-}}
+      LEX_VTS_DB_PASSWORD: ${LEX_VTS_DB_PASSWORD:-${FINCTRA_VTS_DB_PASSWORD:-}}
+    volumes:
+      - ${LEX_FIXTURE_DIR:-${FINCTRA_FIXTURE_DIR:-./fixtures/bundle}}:/fixtures:ro
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:4180/api/health/ready"]
+      interval: 5s
+      timeout: 3s
+      start_period: 180s
+      retries: 3
+    restart: unless-stopped
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${LEX_BIND_ADDRESS:-${FINCTRA_BIND_ADDRESS:-127.0.0.1}}:${LEX_WEB_PORT:-${FINCTRA_WEB_PORT:-5180}}:8080"
+    restart: unless-stopped
+volumes:
+  risk_mysql:

@@ -1,0 +1,55 @@
+.language-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 66px;
+  height: 32px;
+  vertical-align: middle;
+  background: #131923;
+  color: #a9bad0;
+  border: 1px solid #192638;
+  border-radius: 8px;
+}
+
+.language-globe {
+  font:
+    13px/1 "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    sans-serif;
+}
+
+.language-chevron {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.4px 1.4px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* The native control owns focus, keyboard input and the mobile language picker. */
+.language-switch select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.language-switch:hover {
+  border-color: #41536a;
+}
+.language-switch:has(select:focus-visible) {
+  outline: 2px solid #77a6e6;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .language-switch {
+    height: 44px;
+  }
+}

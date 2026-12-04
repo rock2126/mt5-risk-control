@@ -1,0 +1,83 @@
+"""Company-source ownership and record visibility on an isolated console."""
+
+import secrets
+import sys
+from http_smoke import Browser, setting
+
+
+def run(base):
+    admin = Browser(base)
+    admin.login(setting("ADMIN_USER", "admin"), setting("ADMIN_PASSWORD"))
+
+    def reader(source):
+        slug = secrets.token_hex(4)
+        name = "scope-" + slug
+        password = secrets.token_urlsafe(24)
+        admin.request(
+            "/admin/companies",
+            "POST",
+            dict(
+                code=slug,
+                name=name,
+                active=True,
+                products=["RG"],
+                platforms=["MT5", "MT4"],
+                maxMt4Sources=1,
+                maxMt5Sources=1,
+            ),
+        )
+        company = next(
+            c["id"] for c in admin.request("/admin/companies") if c["code"] == slug
+        )
+        admin.request(
+            "/users",
+            "POST",
+            dict(username=name, password=password, role="COMPANY_READER"),
+        )
+        user = next(u for u in admin.request("/users") if u["username"] == name)
+        endpoint = f"/users/{user['id']}/company-access"
+        client = Browser(base)
+        client.login(name, password)
+        assert client.request("/alerts")["total"] == 0
+        scope = dict(
+            companyId=company,
+            sourceIds=[source],
+            ruleTypes=[1],
+            revision=user["revision"],
+        )
+        admin.request(endpoint, "PUT", scope)
+        client.request("/session", expected=401)
+        client.login(name, password)
+        assert {s["id"] for s in client.request("/sources/options")} == {source}
+        assert {(r["dataSourceId"], r["type"]) for r in client.request("/rules")} == {
+            (source, 1)
+        }
+        assert client.request("/rules?mode=live") == []
+        client.request("/dashboard", expected=403)
+        client.request("/mt5/accounts?mode=live", expected=403)
+        client.request("/sources", expected=403)
+        return client, endpoint, scope
+
+    one, _, _ = reader(1)
+    two, url, scope = reader(2)
+    actual = one.request("/alerts")
+    assert actual["total"] > 0 and all(
+        r["sourceId"] == 1 and r["ruleType"] == 1 for r in actual["rows"]
+    )
+    alert = actual["rows"][0]["id"]
+    assert one.request(f"/alerts/{alert}")
+    two.request(f"/alerts/{alert}", expected=404)
+    assert len(two.request("/alerts/csv?source=1")) == 1
+    assert two.request("/alerts?source=1")["total"] == 0
+    fresh = admin.request(url)
+    admin.request(url, "PUT", dict(fresh, sourceIds=[1]), expected=409)
+    assert admin.request(url) == fresh
+    admin.request(url, "PUT", dict(fresh, sourceIds=[]))
+    two.request("/session", expected=401)
+    print(
+        "Passed: company ownership, source/type visibility, detail, CSV, mode, session revocation and atomic conflict rollback"
+    )
+
+
+if __name__ == "__main__":
+    run(sys.argv[1])

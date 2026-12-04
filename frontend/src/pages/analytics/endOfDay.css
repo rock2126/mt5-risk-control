@@ -1,0 +1,56 @@
+.eod-report .dealer-query {
+  gap: 12px;
+}
+.eod-scope {
+  min-width: 0;
+}
+.eod-report .dealer-query > label .ant-select {
+  min-width: 120px;
+}
+.eod-scope {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.eod-scope .ant-form-item {
+  margin: 0;
+  width: 128px;
+}
+.eod-scope .ant-form-item .ant-form-item-label {
+  padding-bottom: 4px;
+}
+.eod-report [gs-id="kpi"] .grid-stack-item-content {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.eod-report [gs-id="kpi"] .panel-handle {
+  font-size: 12px;
+  color: var(--muted);
+}
+.eod-report .dealer-kpis > div {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  border-radius: 8px;
+  background: linear-gradient(var(--panel-top), var(--panel));
+}
+.eod-report .dealer-kpis > div:nth-child(3) {
+  border-top-color: #df8e64;
+}
+.eod-report .dealer-kpis > div:nth-child(4) {
+  border-top-color: #46b9ae;
+}
+.eod-report .dealer-kpis b {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .eod-report .dealer-query > label,
+  .eod-scope .ant-form-item {
+    flex: 1 1 120px;
+  }
+  .eod-report .dealer-kpis > div {
+    padding: 4px 8px;
+  }
+}
