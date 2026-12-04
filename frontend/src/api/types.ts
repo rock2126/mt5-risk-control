@@ -60,6 +60,7 @@ export interface RuleField {
     "bool" | "int" | "number" | "string" | "stringList" | "enumMulti" | "enum";
   labelZh: string;
   labelEn: string;
+  format?: string | null;
   unit?: string | null;
   placeholderEn?: string | null;
   placeholderZh?: string | null;

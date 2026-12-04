@@ -77,6 +77,31 @@ SELECT id,source_id AS sourceId,rule_type AS ruleType,status,priority,summary,ac
         queues);
   }
 
+  @GetMapping("/alerts/accounts/{source}/{login}")
+  @Transactional(readOnly = true)
+  public Map<String, Object> accountHistory(@PathVariable long source, @PathVariable String login) {
+    mode.requireSource(source);
+    if (!login.matches("[0-9]{1,20}")) throw bad("Invalid account login");
+    if (mode.name().equals("DEMO") && CompanyVisibility.current().rules().isEmpty()) {
+      var snapshot =
+          jdbc.query(
+              "SELECT pending_count,recent_alerts FROM demo_account_alert_snapshot WHERE"
+                  + " source_id=? AND account_login=?",
+              (rs, i) ->
+                  Map.<String, Object>of(
+                      "rows",
+                      json.parse(rs.getString(2)),
+                      "queues",
+                      Map.of("pending", rs.getInt(1)),
+                      "snapshot",
+                      true),
+              source,
+              login);
+      if (!snapshot.isEmpty()) return snapshot.get(0);
+    }
+    return alerts(AlertFilter.account(source, login), 1, 20);
+  }
+
   @GetMapping("/alerts/csv")
   @Transactional(readOnly = true)
   public void export(

@@ -1,4 +1,5 @@
 import type { Rule, RuleSchema } from "./api/types";
+import Brand from "./components/Brand";
 import RuleFamilyNavigation from "./components/RuleFamilyNavigation";
 import Routing from "./pages/admin/Routing";
 import { t } from "./i18n/locale";
@@ -36,6 +37,8 @@ import zhCN from "antd/locale/zh_CN";
 import { createContext, useContext, useEffect, useState } from "react";
 import { ApiError, get, messageOf, useResource, write } from "./api/client";
 import { groups, titles } from "./catalog";
+import TradingAccounts from "./pages/TradingAccounts";
+import ProductDirectory from "./pages/ProductDirectory";
 import Reports from "./pages/Reports";
 import Dashboard from "./pages/Dashboard";
 import Rules from "./pages/Rules";
@@ -108,7 +111,7 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   useEffect(() => {
-    document.title = (titles[route] || t("页面不存在")) + " · LEX";
+    document.title = (titles[route] || t("页面不存在")) + " · LEX Risk Console";
   }, [route]);
   const mode = dataMode();
   function navigationFor(target: DataMode) {
@@ -143,8 +146,11 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
     );
   }
   const routes = navigation.flatMap((g) => g.items.map(([key]) => key));
-  const showRuleNavigation = areaFor(route) === "rg" && routes.includes("rules");
-  const ruleSchemas = useResource<RuleSchema[]>(showRuleNavigation ? "/rules/schemas" : null);
+  const showRuleNavigation =
+    areaFor(route) === "rg" && routes.includes("rules");
+  const ruleSchemas = useResource<RuleSchema[]>(
+    showRuleNavigation ? "/rules/schemas" : null,
+  );
   const rules = useResource<Rule[]>(showRuleNavigation ? "/rules" : null);
   const tabs = <WorkspaceNavigation route={route} routes={routes} />;
   const activeGroups = navigation
@@ -155,35 +161,65 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
     .filter((g) => g.items.length);
   const menu = (
     <>
-      <div className="brand" role="img" aria-label="LEX Markets" />
+      <div className="brand">
+        <Brand />
+      </div>
       <div className="sidebar-navigation">
-        <Menu
-          mode="inline"
-          inlineIndent={14}
-          selectedKeys={[route]}
-          onClick={({ key }) => {
-            location.hash = "/" + key;
-            setMenuOpen(false);
-          }}
-          items={activeGroups.map((group) => ({
-            key: group.title,
-            type: "group",
-            label: group.title,
-            children: group.items.map(([key, label]) => ({
+        {activeGroups.map((group) => {
+          const ruleIndex = group.items.findIndex(([key]) => key === "rules");
+          const renderMenu = (items: typeof group.items, heading?: string) => {
+            if (!items.length) return null;
+            const entries = items.map(([key, label]) => ({
               key,
               label,
               icon: <NavigationIcon route={key} />,
-            })),
-          }))}
-        />
-        {showRuleNavigation && (
-          <RuleFamilyNavigation
-            schemas={ruleSchemas.data}
-            rules={rules.data}
-            current={route === "rules" ? ruleType : undefined}
-            onSelect={() => setMenuOpen(false)}
-          />
-        )}
+            }));
+            return (
+              <Menu
+                mode="inline"
+                inlineIndent={14}
+                selectedKeys={[route]}
+                onClick={({ key }) => {
+                  location.hash = "/" + key;
+                  setMenuOpen(false);
+                }}
+                items={
+                  heading
+                    ? [
+                        {
+                          key: heading,
+                          type: "group",
+                          label: heading,
+                          children: entries,
+                        },
+                      ]
+                    : entries
+                }
+              />
+            );
+          };
+          return (
+            <div key={group.title}>
+              {renderMenu(
+                ruleIndex < 0
+                  ? group.items
+                  : group.items.slice(0, ruleIndex + 1),
+                group.title,
+              )}
+              {ruleIndex >= 0 && (
+                <>
+                  <RuleFamilyNavigation
+                    schemas={ruleSchemas.data}
+                    rules={rules.data}
+                    current={route === "rules" ? ruleType : undefined}
+                    onSelect={() => setMenuOpen(false)}
+                  />
+                  {renderMenu(group.items.slice(ruleIndex + 1))}
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
       <WorkspaceClock mode={mode} onModeChange={switchWorkspace} />
     </>
@@ -212,6 +248,12 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
         break;
       case "dashboard":
         page = <Dashboard openAlerts={canOpen(session, "alerts")} />;
+        break;
+      case "accounts":
+        page = <TradingAccounts canSeeAlerts={canOpen(session, "alerts")} />;
+        break;
+      case "products":
+        page = <ProductDirectory />;
         break;
       case "rules":
         page = (
@@ -484,7 +526,7 @@ export default function App() {
         },
       }}
     >
-      <AntApp>
+      <AntApp notification={{ stack: false }}>
         <ThemeChoice.Provider value={{ value: choice, set: setChoice }}>
           <Workspace />
         </ThemeChoice.Provider>

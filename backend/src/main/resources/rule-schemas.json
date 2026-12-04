@@ -1119,8 +1119,8 @@
         "labelZh": "计算模式",
         "placeholderEn": null,
         "placeholderZh": null,
-        "helpEn": "Full: day P/L = -closed P/L + (previous EOD floating - current floating). Closed P&L only: day P/L = -closed P/L, ignoring open positions entirely, so it needs neither the previous EOD anchor nor an FX conversion. NOTE on MT4 a closed-only rule stays silent until the next trading-day rollover, because today's realised P/L is not knowable before then.",
-        "helpZh": "完整：当日盈亏 = -当日已平仓盈亏 + (前日 EOD 浮动 - 当前浮动)。仅看已平仓盈亏：当日盈亏 = -当日已平仓盈亏，完全不看持仓，因此既不需要前日 EOD 锚点，也不需要汇率换算。注意：MT4 上该模式在下一次交易日切换之前保持静默，因为在那之前当日已平仓盈亏不可知。",
+        "helpEn": "Full: day P/L = -closed P/L + (previous EOD floating - current floating). Closed P&L only: day P/L = -closed P/L, ignoring open positions entirely, so it needs neither the previous EOD anchor nor an FX conversion.",
+        "helpZh": "完整：当日盈亏 = -当日已平仓盈亏 + (前日 EOD 浮动 - 当前浮动)。仅看已平仓盈亏：当日盈亏 = -当日已平仓盈亏，完全不看持仓，因此既不需要前日 EOD 锚点，也不需要汇率换算。",
         "options": [
           {
             "value": "full",
@@ -1268,8 +1268,8 @@
         "labelZh": "加仓倍数（≥）",
         "placeholderEn": null,
         "placeholderZh": null,
-        "helpEn": "Each new entry must be at least this many times the lots of the previous entry (1.8 = 80% more). \"Losing\" means the previous entry was closed (fully or partly) at a loss including swap, or is still open and the new entry is at a worse price (a buy lower, a sell higher). On MT4, once the previous entry is partly closed at a profit, the rest of it carries on under a new ticket and is no longer linked as an entry that is still open at a worse price.",
-        "helpZh": "每一笔新开仓的手数至少是上一笔的这么多倍（1.8 = 多 80%）。「亏损」指上一笔已（全部或部分）平仓且含隔夜利息为亏，或上一笔仍持仓、而新开仓价格更差（买单更低、卖单更高）。MT4 上，上一笔部分平仓且盈利之后，剩余的仓位换了新单号，不会再按「上一笔还持仓且价格更差」接上。",
+        "helpEn": "Each new entry must be at least this many times the lots of the previous entry (1.8 = 80% more). \"Losing\" means the previous entry was closed (fully or partly) at a loss including swap, or is still open and the new entry is at a worse price (a buy lower, a sell higher).",
+        "helpZh": "每一笔新开仓的手数至少是上一笔的这么多倍（1.8 = 多 80%）。「亏损」指上一笔已（全部或部分）平仓且含隔夜利息为亏，或上一笔仍持仓、而新开仓价格更差（买单更低、卖单更高）。",
         "options": null
       },
       {
@@ -1326,8 +1326,8 @@
         "labelZh": "计算间隔",
         "placeholderEn": null,
         "placeholderZh": null,
-        "helpEn": "How often the engine looks at the accounts (60 = every minute). Account data not updated for about 10 minutes or more counts as unknown and is not judged; when no account can be judged, the rule shows \"cannot evaluate\". An MT4 data source is judged once the broker's margin data for its accounts has arrived; until then the rule shows \"cannot evaluate\".",
-        "helpZh": "引擎多久检查一次账户（60 = 每分钟）。账户数据约 10 分钟以上没有更新时按未知处理、不判断；一个账户都判断不了时，规则显示「无法评估」。MT4 数据源收到券商的保证金数据后才开始判断，在此之前规则显示「无法评估」。",
+        "helpEn": "How often the engine looks at the accounts (60 = every minute). Account data not updated for about 10 minutes or more counts as unknown and is not judged; when no account can be judged, the rule shows \"cannot evaluate\".",
+        "helpZh": "引擎多久检查一次账户（60 = 每分钟）。账户数据约 10 分钟以上没有更新时按未知处理、不判断；一个账户都判断不了时，规则显示「无法评估」。",
         "options": null
       },
       {
@@ -1583,8 +1583,8 @@
         "labelZh": "计算间隔",
         "placeholderEn": null,
         "placeholderZh": null,
-        "helpEn": "How often the engine looks at the accounts (30 = every half minute); the duration is measured on these checks. Account data not updated for about 10 minutes or more counts as unknown: it is not judged and its timer starts again; when no account can be judged, the rule shows \"cannot evaluate\". An MT4 data source is judged once the broker's margin data for its accounts has arrived; until then the rule shows \"cannot evaluate\".",
-        "helpZh": "引擎多久检查一次账户（30 = 每半分钟），持续时间按这些检查计算。账户数据约 10 分钟以上没有更新时按未知处理：不判断，计时也重新开始；一个账户都判断不了时，规则显示「无法评估」。MT4 数据源收到券商的保证金数据后才开始判断，在此之前规则显示「无法评估」。",
+        "helpEn": "How often the engine looks at the accounts (30 = every half minute); the duration is measured on these checks. Account data not updated for about 10 minutes or more counts as unknown: it is not judged and its timer starts again; when no account can be judged, the rule shows \"cannot evaluate\".",
+        "helpZh": "引擎多久检查一次账户（30 = 每半分钟），持续时间按这些检查计算。账户数据约 10 分钟以上没有更新时按未知处理：不判断，计时也重新开始；一个账户都判断不了时，规则显示「无法评估」。",
         "options": null
       },
       {
@@ -3243,8 +3243,8 @@
         "labelZh": "净敞口容差（≤）",
         "placeholderEn": null,
         "placeholderZh": null,
-        "helpEn": "\"Net exposure about zero\": each trade is split into the two currencies of its symbol (buying XAUEUR = long XAU, short EUR); half the sum of the currencies' nets, in USD, must be at most this percentage of the basket's total notional. Live FX rates convert the currencies; one without a live rate, such as a metal, is priced from the basket's own trades (XAU from its XAUUSD trade). When the symbol settings do not give both currencies (always the case on MT4), they are read from the symbol's name (XAUEUR = XAU and EUR). A basket that still cannot be valued - a name that cannot be split, such as an index, or no contract size - is not judged and is counted in the alert.",
-        "helpZh": "「净敞口约为零」：每笔交易按品种拆成两种货币（买入 XAUEUR = 多 XAU、空 EUR），各币种的净额折成美元后加总的一半，不得超过篮子总名义金额的这个百分比。币种按实时汇率折美元；没有实时汇率的币种（例如金属）用篮子自己的交易价格折算（例如用 XAUUSD 那笔的价格折算 XAU）。品种设置里没有给出两种货币时（MT4 上总是如此），按品种名拆分（XAUEUR = XAU 和 EUR）。仍然无法估值的篮子（名字无法拆分的品种，例如指数，或缺少合约规模）不判断，个数写在告警里。",
+        "helpEn": "\"Net exposure about zero\": each trade is split into the two currencies of its symbol (buying XAUEUR = long XAU, short EUR); half the sum of the currencies' nets, in USD, must be at most this percentage of the basket's total notional. Live FX rates convert the currencies; one without a live rate, such as a metal, is priced from the basket's own trades (XAU from its XAUUSD trade). When the symbol settings do not give both currencies, they are read from the symbol's name (XAUEUR = XAU and EUR). A basket that still cannot be valued - a name that cannot be split, such as an index, or no contract size - is not judged and is counted in the alert.",
+        "helpZh": "「净敞口约为零」：每笔交易按品种拆成两种货币（买入 XAUEUR = 多 XAU、空 EUR），各币种的净额折成美元后加总的一半，不得超过篮子总名义金额的这个百分比。币种按实时汇率折美元；没有实时汇率的币种（例如金属）用篮子自己的交易价格折算（例如用 XAUUSD 那笔的价格折算 XAU）。品种设置里没有给出两种货币时，按品种名拆分（XAUEUR = XAU 和 EUR）。仍然无法估值的篮子（名字无法拆分的品种，例如指数，或缺少合约规模）不判断，个数写在告警里。",
         "options": null
       },
       {

@@ -40,6 +40,8 @@ public record Bootstrap(
       if (java.nio.file.Files.isRegularFile(scopes)) importer.refreshScopes(scopes);
       Path details = seed.resolveSibling("demo-details.ndjson.gz");
       if (java.nio.file.Files.isRegularFile(details)) importer.refreshDetails(details);
+      Path accounts = seed.resolveSibling("demo-account-alerts.ndjson.gz");
+      if (java.nio.file.Files.isRegularFile(accounts)) importer.refreshAccountAlerts(accounts);
       liveRules.provision();
     }
   }

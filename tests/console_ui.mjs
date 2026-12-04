@@ -77,9 +77,16 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
         .count()) !== 2
     )
       throw Error("Login language options");
-    const logo = page.getByRole("img", { name: "LEX Markets", exact: true });
+    const logo = page.getByRole("img", {
+      name: "LEX Risk Console · 风控控制台",
+      exact: true,
+    });
     await logo.waitFor();
-    if (!(await logo.evaluate((el) => el.complete && el.naturalWidth > 0)))
+    if (
+      !(await logo
+        .locator("img")
+        .evaluate((el) => el.complete && el.naturalWidth > 0))
+    )
       throw Error("Login logo failed to load");
     const iconUrl = await page.locator("link[rel=icon]").getAttribute("href");
     if (!(await page.request.get(new URL(iconUrl, base).href)).ok())
@@ -185,7 +192,7 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.getByRole("dialog").waitFor();
     await page.getByRole("dialog").locator("button.ant-modal-close").click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
-    await tabs.getByRole("link", { name: "LEX Hub", exact: true }).click();
+    await tabs.getByRole("link", { name: "交易中心", exact: true }).click();
     await page.getByRole("menuitem", { name: "风险总览", exact: true }).click();
     await page.locator(".risk-indicator strong").first().waitFor();
     const values = await page
@@ -251,7 +258,7 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     for (const mode of ["demo", "live"]) {
       await page.goto(base + "?mode=" + mode + "#/dashboard");
       let count = 0;
-      for (const area of ["RiskGuard", "LEX Hub", "平台管理"]) {
+      for (const area of ["风控中心", "交易中心", "平台管理"]) {
         await tabs.getByRole("link", { name: area, exact: true }).click();
         await page.waitForFunction(
           (label) =>
@@ -262,12 +269,13 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
         const menu = page.locator("aside .ant-menu-item");
         await menu.first().waitFor();
         const routes = await menu.allTextContents();
+        assert.ok(!routes.includes("账户组筛选方案"), mode + " sidebar");
         for (const label of routes) {
           await page
             .getByRole("menuitem", { name: label, exact: true })
             .click();
           await page.waitForFunction(
-            (title) => document.title === title + " · LEX",
+            (title) => document.title === title + " · LEX Risk Console",
             label,
           );
           await page.waitForSelector("main[data-route] h1", {
@@ -330,6 +338,12 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
         language === "zh" ? "zh-CN" : language,
       );
       await page.locator("main h1").first().waitFor();
+      assert.deepEqual(
+        await tabs.getByRole("link").allTextContents(),
+        language === "zh"
+          ? ["交易中心", "风控中心", "平台管理"]
+          : ["LEX Hub", "RiskGuard", "Administration"],
+      );
       const heading = await page.locator("main h1").innerText();
       if (language !== "zh" && heading === "引擎状态")
         throw Error("Locale did not change: " + language);

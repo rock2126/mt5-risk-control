@@ -26,6 +26,13 @@ try {
         "image/svg+xml",
       );
       if (doc.querySelector("parsererror")) throw Error("Invalid SVG " + path);
+      if (doc.querySelector("title")?.textContent !== "LEX Risk Console")
+        throw Error("Wrong brand " + path);
+      if (
+        path.includes("lex-on-") &&
+        doc.querySelector("text")?.textContent !== "LEX Risk Console"
+      )
+        throw Error("Missing wordmark");
       const group = doc.querySelector("svg > g") || doc.documentElement;
       const outline = [...group.querySelectorAll(":scope > path")];
       symbols.push(

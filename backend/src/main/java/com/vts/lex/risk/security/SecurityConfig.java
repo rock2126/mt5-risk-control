@@ -69,6 +69,8 @@ public class SecurityConfig {
                     .hasAuthority("ALERT_READ")
                     .requestMatchers("/api/alerts/**")
                     .hasAuthority("ALERT_WRITE")
+                    .requestMatchers(HttpMethod.GET, "/api/rules/scope-options")
+                    .hasAuthority("RULE_WRITE")
                     .requestMatchers(HttpMethod.GET, "/api/rules", "/api/rules/**")
                     .hasAuthority("RULE_READ")
                     .requestMatchers("/api/rules", "/api/rules/**")

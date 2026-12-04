@@ -1,0 +1,132 @@
+.rule-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.rule-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.rule-card-heading,
+.rule-card-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rule-card-heading h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+.rule-source,
+.rule-hint,
+.rule-card-footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rule-meaning {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--text);
+  border-radius: 0 6px 6px 0;
+}
+.rule-meaning p {
+  margin: 4px 0 0;
+}
+.rule-details {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.rule-details > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--panel-top);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.rule-details dt {
+  color: var(--text);
+}
+.rule-details dd {
+  margin: 0;
+  text-align: end;
+}
+.rule-details .ant-tag {
+  max-width: 100%;
+  white-space: normal;
+  margin-inline: 2px;
+}
+.rule-card-footer,
+.rule-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.rule-card-footer {
+  margin-top: auto;
+  justify-content: flex-start;
+}
+.rule-actions {
+  margin-top: 10px;
+  text-align: end;
+}
+.rule-pager {
+  margin-block: 12px;
+  justify-content: flex-end;
+}
+.rule-recent .rule-card-heading {
+  margin-bottom: 12px;
+}
+.rule-editor .ant-modal-body {
+  max-height: 70vh;
+  overflow: auto;
+  padding-inline-end: 8px;
+}
+.rule-editor .ant-input-number {
+  width: 100%;
+}
+@media (max-width: 1000px) {
+  .rule-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .rule-editor .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rule-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.rule-scope-input .ant-select {
+  width: 100%;
+}
+.rule-scope-input .ant-checkbox-wrapper,
+.rule-scope-input .ant-btn {
+  font-size: 12px;
+}
+.rule-scope-input summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rule-editor .ant-modal-content,
+.rule-editor .ant-modal-header {
+  background: var(--panel);
+}

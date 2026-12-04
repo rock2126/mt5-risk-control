@@ -2,12 +2,9 @@ import { t } from "../i18n/locale";
 import {
   App,
   Button,
-  Drawer,
-  Input,
   Segmented,
   Popconfirm,
   Pagination,
-  Select,
   Space,
   Table,
   Tag,
@@ -16,10 +13,12 @@ import AlertFilters, { readAlertSearch } from "../components/AlertFilters";
 import { CheckOutlined, CloseOutlined, EyeOutlined } from "@ant-design/icons";
 import { useEffect, useState } from "react";
 import { messageOf, useResource, write } from "../api/client";
+import { saveAlertDecision } from "../api/alerts";
 import { apiUrl } from "../api/mode";
-import type { AlertRow, Page, Row, Source, RuleSchema } from "../api/types";
+import type { AlertRow, Page, Source, RuleSchema } from "../api/types";
 import { queues, priorities } from "../catalog";
-import { Detail, Failure } from "../components/Results";
+import AlertDetails from "./AlertDetails";
+import { Failure } from "../components/Results";
 
 export default function Alerts({
   editable,
@@ -46,10 +45,9 @@ export default function Alerts({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [selected, setSelected] = useState<AlertRow>();
-  const [showEvidence, setShowEvidence] = useState(false);
-  const [note, setNote] = useState("");
-  const [decision, setDecision] = useState("handled");
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<Record<number, "handled" | "ignored">>(
+    {},
+  );
   const list = useResource<Page<AlertRow> & { queues: Record<string, number> }>(
     "/alerts?" +
       new URLSearchParams({
@@ -63,24 +61,26 @@ export default function Alerts({
     window.addEventListener("risk-alert-created", list.reload);
     return () => window.removeEventListener("risk-alert-created", list.reload);
   }, [list.reload]);
-  const evidence = useResource<Row>(selected ? "/alerts/" + selected.id : null);
   const { message } = App.useApp();
-  async function save() {
-    if (!selected) return;
-    setBusy(true);
+  async function setStatusFromRow(
+    row: AlertRow,
+    decision: "handled" | "ignored",
+  ) {
+    if (saving[row.id]) return;
+    setSaving((current) => ({ ...current, [row.id]: decision }));
     try {
-      await write("/alerts/" + selected.id, "PUT", {
-        status: decision,
-        note,
-        revision: selected.revision,
-      });
-      setSelected(undefined);
+      await saveAlertDecision(row, decision);
+      message.success(queues[decision]);
       list.reload();
-      message.success(t("处置已保存"));
-    } catch (e) {
-      message.error(messageOf(e));
+    } catch (error) {
+      message.error(messageOf(error));
+      list.reload();
     } finally {
-      setBusy(false);
+      setSaving((current) => {
+        const next = { ...current };
+        delete next[row.id];
+        return next;
+      });
     }
   }
   function apply(filters: Record<string, string>, status: string) {
@@ -88,11 +88,6 @@ export default function Alerts({
     setFilters(filters);
     setPage(1);
     setFilterVersion((v) => v + 1);
-  }
-  function inspect(row: AlertRow, next = row.status) {
-    setSelected(row);
-    setNote(row.note || "");
-    setDecision(next);
   }
   return (
     <div className="console-alerts">
@@ -257,14 +252,18 @@ export default function Alerts({
                         aria-label={t("处理")}
                         title={t("处理")}
                         icon={<CheckOutlined />}
-                        onClick={() => inspect(row, "handled")}
+                        disabled={!!saving[row.id]}
+                        loading={saving[row.id] === "handled"}
+                        onClick={() => setStatusFromRow(row, "handled")}
                       />
                       <Button
                         size="small"
                         aria-label={t("忽略")}
                         title={t("忽略")}
                         icon={<CloseOutlined />}
-                        onClick={() => inspect(row, "ignored")}
+                        disabled={!!saving[row.id]}
+                        loading={saving[row.id] === "ignored"}
+                        onClick={() => setStatusFromRow(row, "ignored")}
                       />
                     </>
                   )}
@@ -273,7 +272,8 @@ export default function Alerts({
                     aria-label={t("详情")}
                     title={t("详情")}
                     icon={<EyeOutlined />}
-                    onClick={() => inspect(row)}
+                    disabled={!!saving[row.id]}
+                    onClick={() => setSelected(row)}
                   />
                 </Space>
               ),
@@ -292,53 +292,19 @@ export default function Alerts({
           showSizeChanger
         />
       </section>
-      <Drawer
-        open={!!selected}
-        title={t("告警 #") + selected?.id}
-        onClose={() => {
-          setSelected(undefined);
-          setShowEvidence(false);
-        }}
-      >
-        <p>{selected?.summary}</p>
-        <Failure error={evidence.error} />
-        <Button disabled={!evidence.data} onClick={() => setShowEvidence(true)}>
-          {t("查看触发时数据")}
-        </Button>
-        <h3>{t("处理记录")}</h3>
-        <p>
-          {queues[selected?.status || ""]} ·{" "}
-          {selected?.handledBy || t("尚无处理人")}
-        </p>
-        {editable ? (
-          <Space direction="vertical" style={{ width: "100%" }}>
-            <Select
-              aria-label={t("处理结果")}
-              value={decision}
-              onChange={setDecision}
-              options={Object.entries(queues).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-            <Input.TextArea
-              maxLength={2000}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t("处理备注")}
-            />
-            <Button type="primary" loading={busy} onClick={save}>
-              {t("保存处置")}
-            </Button>
-          </Space>
-        ) : (
-          <p>{selected?.note}</p>
-        )}
-      </Drawer>
-      <Detail
-        row={showEvidence ? evidence.data : undefined}
-        onClose={() => setShowEvidence(false)}
-      />
+      {selected && (
+        <AlertDetails
+          key={selected.id}
+          row={selected}
+          editable={editable}
+          schema={schemas.data?.find((s) => s.type === selected.ruleType)}
+          close={() => setSelected(undefined)}
+          saved={() => {
+            setSelected(undefined);
+            list.reload();
+          }}
+        />
+      )}
     </div>
   );
 }

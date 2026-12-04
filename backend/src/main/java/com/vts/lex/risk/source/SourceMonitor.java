@@ -30,7 +30,8 @@ public class SourceMonitor {
   @GetMapping("/options")
   public List<Map<String, Object>> options() {
     return jdbc.queryForList(
-        "SELECT id,name,platform,mode FROM risk_source WHERE mode=? AND active=TRUE"
+        "SELECT id,name,platform,mode,source_as_of AS sourceAsOf FROM risk_source WHERE mode=? AND"
+            + " active=TRUE"
             + CompanyVisibility.current().source("id")
             + " ORDER BY id",
         mode.name());

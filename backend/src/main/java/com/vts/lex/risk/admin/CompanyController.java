@@ -37,8 +37,7 @@ public class CompanyController {
       boolean active,
       List<String> products,
       List<String> platforms,
-      int maxMt4Sources,
-      int maxMt5Sources,
+      long maxMt5Sources,
       long revision) {}
 
   @GetMapping
@@ -53,8 +52,7 @@ public class CompanyController {
                 rs.getBoolean("active"),
                 strings(rs.getString("products")),
                 strings(rs.getString("platforms")),
-                rs.getInt("max_mt4_sources"),
-                rs.getInt("max_mt5_sources"),
+                rs.getLong("max_mt5_sources"),
                 rs.getLong("revision")),
         mode.name());
   }
@@ -90,25 +88,24 @@ public class CompanyController {
         || c.products().isEmpty()
         || !Set.of("HUB", "RG").containsAll(c.products())
         || c.platforms() == null
-        || !Set.of("MT4", "MT5", "VTS").containsAll(c.platforms())
-        || c.maxMt4Sources() < 0
         || c.maxMt5Sources() < 0)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid company");
     String products = json.writeValueAsString(c.products()),
-        platforms = json.writeValueAsString(c.platforms());
+        platforms =
+            json.writeValueAsString(
+                c.platforms().stream().map(PlatformCode::normalize).distinct().toList());
     try {
       if (id == null) {
         jdbc.update(
             "INSERT INTO"
-                + " console_company(data_mode,code,name,active,products,platforms,max_mt4_sources,max_mt5_sources)"
-                + " VALUES(?,?,?,?,?,?,?,?)",
+                + " console_company(data_mode,code,name,active,products,platforms,max_mt5_sources)"
+                + " VALUES(?,?,?,?,?,?,?)",
             mode.name(),
             c.code(),
             c.name().strip(),
             c.active(),
             products,
             platforms,
-            c.maxMt4Sources(),
             c.maxMt5Sources());
         audit.record(
             actor.getName(),
@@ -118,14 +115,13 @@ public class CompanyController {
         RuleController.checkRevision(
             jdbc.update(
                 "UPDATE console_company SET"
-                    + " code=?,name=?,active=?,products=?,platforms=?,max_mt4_sources=?,max_mt5_sources=?,revision=revision+1"
+                    + " code=?,name=?,active=?,products=?,platforms=?,max_mt5_sources=?,revision=revision+1"
                     + " WHERE id=? AND data_mode=? AND revision=?",
                 c.code(),
                 c.name().strip(),
                 c.active(),
                 products,
                 platforms,
-                c.maxMt4Sources(),
                 c.maxMt5Sources(),
                 id,
                 mode.name(),

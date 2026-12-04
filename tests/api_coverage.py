@@ -81,6 +81,7 @@ def check_extra_reads(api):
         "/reports/hub-daily/series": scope + dates,
         "/reports/hub-daily/series/csv": scope + dates,
         "/rules/source-requirements": "?source=103&mode=live",
+        "/rules/scope-options": "?source=1",
     }
     # All parameterless reads are tested on the running installation.
     routes = json.loads(MAPPINGS.read_text())
@@ -95,6 +96,8 @@ def check_extra_reads(api):
         api.request(path + "/csv")
     alert = api.request("/alerts?size=1")["rows"][0]
     api.request("/alerts/" + str(alert["id"]))
+    account = api.request("/reports/trading-accounts?size=1")["rows"][0]
+    api.request(f"/alerts/accounts/{account['dataSourceId']}/{account['login']}")
     for path in (
         "/reports/hub-country/selection.csv",
         "/reports/hub-open/positions/metrics",
@@ -102,6 +105,7 @@ def check_extra_reads(api):
         "/reports/hub-open/positions/breakdown?dimension=symbol",
         "/reports/hub-eodpos/rows/chart",
         "/reports/products/1/categories",
+        "/reports/products/1/directory",
         "/settings/category",
         "/settings/category/resolve?symbol=EURUSD",
         "/sources/103/snapshot?mode=live&size=1",

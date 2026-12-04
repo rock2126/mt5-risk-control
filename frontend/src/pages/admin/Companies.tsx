@@ -22,7 +22,6 @@ export interface Company {
   active: boolean;
   products: string[];
   platforms: string[];
-  maxMt4Sources: number;
   maxMt5Sources: number;
   revision: number;
 }
@@ -31,14 +30,14 @@ const blank: Company = {
   name: "",
   active: true,
   products: ["HUB", "RG"],
-  platforms: ["MT4", "MT5"],
-  maxMt4Sources: 0,
+  platforms: ["MT5"],
   maxMt5Sources: 0,
   revision: 0,
 };
 const path = "/admin/companies";
 export default function Companies() {
   const list = useResource<Company[]>(path);
+  const sources = useResource<{ platform: string }[]>("/sources/options");
   const [editing, setEditing] = useState<Company>();
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,8 +97,7 @@ export default function Companies() {
             { title: t("平台"), render: (_, c) => c.platforms.join(" · ") },
             {
               title: t("数据源配额"),
-              render: (_, c) =>
-                `MT4 ${c.maxMt4Sources} / MT5 ${c.maxMt5Sources}`,
+              render: (_, c) => `MT5 ${c.maxMt5Sources}`,
             },
             {
               title: t("状态"),
@@ -151,26 +149,30 @@ export default function Companies() {
             >
               <Checkbox.Group
                 options={[
-                  { label: "LEX Hub", value: "HUB" },
-                  { label: "RiskGuard", value: "RG" },
+                  { label: t("交易中心"), value: "HUB" },
+                  { label: t("风控中心"), value: "RG" },
                 ]}
               />
             </Form.Item>
             <Form.Item name="platforms" label={t("平台")}>
-              <Checkbox.Group options={["MT4", "MT5", "VTS"]} />
+              <Checkbox.Group
+                options={[
+                  ...new Set([
+                    "MT5",
+                    "VTS",
+                    ...(sources.data ?? []).map((s) => s.platform),
+                    ...(editing?.platforms ?? []),
+                  ]),
+                ]}
+              />
             </Form.Item>
-            <div className="form-grid">
-              {["MT4", "MT5"].map((p) => (
-                <Form.Item
-                  key={p}
-                  name={p === "MT4" ? "maxMt4Sources" : "maxMt5Sources"}
-                  label={p + " " + t("数据源配额")}
-                  rules={[{ required: true }]}
-                >
-                  <InputNumber min={0} precision={0} />
-                </Form.Item>
-              ))}
-            </div>
+            <Form.Item
+              name="maxMt5Sources"
+              label={"MT5 " + t("数据源配额")}
+              rules={[{ required: true }]}
+            >
+              <InputNumber min={0} precision={0} />
+            </Form.Item>
             <Form.Item name="active" label={t("启用")} valuePropName="checked">
               <Switch />
             </Form.Item>

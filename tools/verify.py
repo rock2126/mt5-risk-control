@@ -64,7 +64,7 @@ def run():
     )
     if os.environ.get("LEX_ROUTE_CAPTURE_DIR"):
         env["LEX_ROUTE_CAPTURE_DIR"] = os.environ["LEX_ROUTE_CAPTURE_DIR"]
-    for name in ("demo.ndjson.gz", "demo-scopes.ndjson.gz", "demo-details.ndjson.gz"):
+    for name in ("demo.ndjson.gz", "demo-scopes.ndjson.gz", "demo-details.ndjson.gz", "demo-account-alerts.ndjson.gz"):
         if not (fixtures / name).is_file():
             raise SystemExit("Missing demo fixture: " + name)
     project = "lex-test-" + secrets.token_hex(6)
@@ -113,7 +113,8 @@ def run():
         execute([sys.executable, "tests/notification_smoke.py", base, project])
         execute(["node", "tests/brand_ui.mjs", base])
         execute(["node", "tests/console_ui.mjs", base])
-        execute(["node", "tests/prototype_ui.mjs", base])
+        execute(["node", "tests/prototype_ui.mjs", base, "--test-alert-decisions"])
+        execute(["node", "tests/alert_toast_ui.mjs", base])
     finally:
         try:
             if options.api_observations:

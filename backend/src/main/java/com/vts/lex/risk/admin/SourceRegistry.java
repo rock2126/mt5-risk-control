@@ -17,9 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/admin/sources")
 @Transactional
 public class SourceRegistry {
-  public record Registration(
-      @NotBlank @Size(max = 120) String name,
-      @NotNull @Pattern(regexp = "MT4|MT5|VTS") String platform) {}
+  public record Registration(@NotBlank @Size(max = 120) String name, @NotBlank String platform) {}
 
   public record Update(@NotBlank @Size(max = 120) String name, boolean active, long revision) {}
 
@@ -46,7 +44,7 @@ public class SourceRegistry {
         "INSERT INTO risk_source(id,name,platform,mode,intake) VALUES(?,?,?,?,'api')",
         id,
         name,
-        entry.platform,
+        PlatformCode.normalize(entry.platform),
         mode.name());
     audit.record(actor.getName(), "source.register", id);
     return Map.of("id", id);

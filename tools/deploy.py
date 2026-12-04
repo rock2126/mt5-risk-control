@@ -73,7 +73,7 @@ def ensure_credentials(path):
 
 def verify_bundle():
     expected = json.loads((BUNDLE / "sha256.json").read_text())
-    files = ("demo.ndjson.gz", "demo-scopes.ndjson.gz", "demo-details.ndjson.gz")
+    files = ("demo.ndjson.gz", "demo-scopes.ndjson.gz", "demo-details.ndjson.gz", "demo-account-alerts.ndjson.gz")
     for name in files:
         path = BUNDLE / name
         if (

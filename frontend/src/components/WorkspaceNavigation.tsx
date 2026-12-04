@@ -1,8 +1,8 @@
 import { t } from "../i18n/locale";
 
 const areas = [
-  { key: "hub", label: "LEX Hub" },
-  { key: "rg", label: "RiskGuard" },
+  { key: "hub", label: t("交易中心") },
+  { key: "rg", label: t("风控中心") },
   { key: "admin", label: t("平台管理") },
 ] as const;
 type Area = (typeof areas)[number]["key"];

@@ -76,7 +76,7 @@ export default function AlertFilters({
       <Form.Item name="product" label={t("产品")}>
         <Select
           allowClear
-          options={options({ RG: "RiskGuard", HUB: "LEX Hub" })}
+          options={options({ RG: t("风控中心"), HUB: t("交易中心") })}
         />
       </Form.Item>
       <Form.Item name="source" label={t("数据源")}>
@@ -102,7 +102,9 @@ export default function AlertFilters({
       <Form.Item name="platform" label={t("平台")}>
         <Select
           allowClear
-          options={options({ MT4: "MT4", MT5: "MT5", VTS: "VTS" })}
+          options={[...new Set(sources.map((s) => s.platform))].map(
+            (value) => ({ value, label: value }),
+          )}
         />
       </Form.Item>
       <Form.Item name="after" label={t("开始时间（UTC+0）")}>
@@ -130,7 +132,9 @@ export default function AlertFilters({
         <Input allowClear />
       </Form.Item>
       <div className="alert-filter-actions">
-        <Button aria-label={t("重置")} onClick={() => onSearch({}, "pending")}>{t("重置")}</Button>
+        <Button aria-label={t("重置")} onClick={() => onSearch({}, "pending")}>
+          {t("重置")}
+        </Button>
         <Button type="primary" htmlType="submit">
           {t("查询")}
         </Button>

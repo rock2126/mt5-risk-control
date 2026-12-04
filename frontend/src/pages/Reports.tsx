@@ -4,7 +4,6 @@ import ExposureLimits from "./analytics/ExposureLimits";
 import Liquidity from "./Liquidity";
 import ReportDetails from "./ReportDetails";
 
-import ProductDirectory from "./ProductDirectory";
 import SectionView from "../components/ReportSection";
 import TradeAnalysis from "./TradeAnalysis";
 import { Empty, Spin, Tabs, Tag } from "antd";
@@ -141,8 +140,6 @@ export default function Reports({
             <Suspense fallback={<Spin />}>
               <EndOfDay section={active} />
             </Suspense>
-          ) : dataset === "products" ? (
-            <ProductDirectory key={active.name} section={active} />
           ) : section === "analysis" && analysis ? (
             <TradeAnalysis initial={analysis} open={dataset === "hub-open"} />
           ) : (

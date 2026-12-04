@@ -50,7 +50,9 @@ export const scopeFields = {
 export function visibleScopes(schema: RuleSchema, rule: Rule) {
   // Older configurations may still contain a filter outside today's schema.
   return (Object.keys(scopeFields) as ScopeDimension[]).filter(
-    (dimension) => schema.scopeDimensions.includes(dimension) || rule[scopeFields[dimension].name]?.length
+    (dimension) =>
+      schema.scopeDimensions.includes(dimension) ||
+      rule[scopeFields[dimension].name]?.length,
   );
 }
 

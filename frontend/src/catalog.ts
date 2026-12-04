@@ -35,14 +35,13 @@ export const groups = [
     ],
   },
   {
-    title: "RiskGuard",
+    title: t("风控中心"),
     items: [
       ["rules", t("风控规则")],
       ["alerts", t("告警处理")],
       ["accounts", t("交易账户")],
       ["products", t("产品目录")],
       ["category", t("品种分类")],
-      ["group-profiles", t("账户组筛选方案")],
     ],
   },
   {
@@ -61,7 +60,10 @@ export const groups = [
     ],
   },
 ];
-export const titles = Object.fromEntries(groups.flatMap((g) => g.items));
+export const titles: Record<string, string> = {
+  ...Object.fromEntries(groups.flatMap((g) => g.items)),
+  "group-profiles": t("账户组筛选方案"),
+};
 export const queues: Record<string, string> = {
   pending: t("待处理"),
   viewed: t("已查看"),
@@ -87,7 +89,7 @@ export const sections: Record<string, string> = {
   topProfit: t("盈利排行"),
   topLoss: t("亏损排行"),
   "1": "MT5 Demo",
-  "2": "MT4 Demo",
+  "2": "DEMO MT5",
 };
 
 Object.assign(sections, {

@@ -32,6 +32,12 @@ public record AlertFilter(
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid alert filter");
   }
 
+  static AlertFilter account(long source, String login) {
+    return new AlertFilter(
+        null, null, source, null, null, login, null, null, null, null, null, null, null, null,
+        null);
+  }
+
   static AlertFilter dateRange(LocalDate from, LocalDate to) {
     return new AlertFilter(
         null, null, null, null, null, null, null, null, from, to, null, null, null, null, null);

@@ -1,0 +1,41 @@
+.alert-detail-dialog .ant-modal-body {
+  max-height: 70vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-inline-end: 8px;
+}
+.alert-detail-dialog h3 {
+  margin: 16px 0 8px;
+}
+.alert-detail-dialog .ant-descriptions-item-label {
+  white-space: normal;
+}
+.alert-evidence {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.alert-evidence > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 28%) minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.alert-evidence > div:last-child {
+  border: 0;
+}
+.alert-evidence dt,
+.alert-evidence dd {
+  padding: 5px 8px;
+  margin: 0;
+}
+.alert-evidence dt {
+  color: var(--muted);
+}
+.alert-evidence ul {
+  margin: 0;
+  padding-inline-start: 16px;
+}
+.alert-detail-dialog .ant-modal-content,
+.alert-detail-dialog .ant-modal-header {
+  background: var(--panel);
+}

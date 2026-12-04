@@ -21,8 +21,7 @@ def run(base):
                 name=name,
                 active=True,
                 products=["RG"],
-                platforms=["MT5", "MT4"],
-                maxMt4Sources=1,
+                platforms=["MT5"],
                 maxMt5Sources=1,
             ),
         )
@@ -64,6 +63,12 @@ def run(base):
     assert actual["total"] > 0 and all(
         r["sourceId"] == 1 and r["ruleType"] == 1 for r in actual["rows"]
     )
+    row = next(r for r in actual["rows"] if r["login"] and str(r["login"]).isdigit())
+    scoped_history = f"/alerts/accounts/1/{row['login']}"
+    history = one.request(scoped_history)
+    assert not history.get("snapshot") and all(r["ruleType"] == 1 for r in history["rows"])
+    two.request(scoped_history, expected=404)
+    one.request(scoped_history + "?mode=live", expected=404)
     alert = actual["rows"][0]["id"]
     assert one.request(f"/alerts/{alert}")
     two.request(f"/alerts/{alert}", expected=404)

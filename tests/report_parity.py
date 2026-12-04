@@ -1,6 +1,5 @@
 """Compare API pages, scope identity and full CSV exports to the independent demo inputs."""
 
-import csv
 import gzip
 import json
 import re
@@ -8,6 +7,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
+from demo_reference import mt5_labels, reference_csv
 from http_smoke import Browser, setting
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def records(path):
     with gzip.open(path, "rt", encoding="utf-8") as stream:
         for line in stream:
-            yield json.loads(line)
+            yield json.loads(mt5_labels(line))
 
 
 def run(base):
@@ -25,6 +25,14 @@ def run(base):
     original_schemas = json.loads((ROOT / "reference/live-audit/api.json").read_text())[
         "/api/rule/schemas"
     ]
+    # Five original help texts contain platform-specific engine caveats that do not apply to MT5.
+    for schema in original_schemas:
+        for field in schema["fields"]:
+            for key in ("helpEn", "helpZh"):
+                value = field.get(key)
+                if value and "MT4" in value:
+                    value = value.replace(" (always the case on MT4)", "").replace("（MT4 上总是如此）", "")
+                    field[key] = re.split(r" NOTE on MT4| On MT4,| An MT4 data source|注意：MT4|MT4 上，|MT4 数据源", value)[0]
     assert api.request("/rules/schemas") == original_schemas
     assert all(
         s["meaningTemplateEn"] and s["meaningTemplateZh"] for s in original_schemas
@@ -32,6 +40,24 @@ def run(base):
     print(
         f"Matched {len(original_schemas)} original rule schemas, including both languages and all parameter help"
     )
+    account_capture = json.loads((ROOT / "reference/local-contracts.json").read_text())
+    account_rows = account_capture["/api/account/page?pageNum=1&pageSize=200"]["rows"]
+    for source in {r["dataSourceId"] for r in account_rows}:
+        original = [r for r in account_rows if r["dataSourceId"] == source]
+        current = api.request(f"/reports/trading-accounts?size=200&source={source}")
+        assert [r["login"] for r in current["rows"]] == [str(r["login"]) for r in original]
+        assert current["alerts"] == sum(r["alertCount"] for r in original)
+    account_count = 0
+    for path, detail in account_capture.items():
+        if not path.startswith("/api/account/") or "recentAlerts" not in detail:
+            continue
+        account = detail["account"]
+        history = api.request(f"/alerts/accounts/{account['dataSourceId']}/{account['login']}")
+        assert history["snapshot"] and history["queues"]["pending"] == detail["pendingAlerts"]
+        assert [r["id"] for r in history["rows"]] == [r["id"] for r in detail["recentAlerts"]]
+        account_count += 1
+    assert account_count == 187
+    print(f"Matched recent alert IDs, order and pending counts for {account_count} captured accounts")
     fixture = ROOT / "data/risk-fixtures"
     trades = [
         r["row"]
@@ -154,7 +180,7 @@ def run(base):
         with (ROOT / "reference/live-audit" / filename).open(
             encoding="utf-8-sig", newline=""
         ) as capture:
-            reader = csv.reader(capture)
+            reader = reference_csv(capture)
             assert next(reader) == exported[0]
             by_ticket = {(row[0], row[5]): row for row in exported[1:]}
             matched = 0
@@ -180,7 +206,7 @@ def run(base):
     with (ROOT / "reference/live-audit/daily-7d.csv").open(
         encoding="utf-8-sig", newline=""
     ) as capture:
-        assert api.request(daily) == list(csv.reader(capture))
+        assert api.request(daily) == list(reference_csv(capture))
     for dataset, section, filename, key, filters in [
         (
             "hub-eodpos",
@@ -211,7 +237,7 @@ def run(base):
         with (ROOT / "reference/live-audit" / filename).open(
             encoding="utf-8-sig", newline=""
         ) as capture:
-            reader = csv.reader(capture)
+            reader = reference_csv(capture)
             assert results[0] == next(reader), dataset
             matches = {r[key]: r for r in results[1:]}
             count = 0
@@ -233,19 +259,23 @@ def run(base):
         with (ROOT / "reference/live-audit" / name).open(
             encoding="utf-8-sig", newline=""
         ) as file:
-            return list(csv.reader(file))
+            return list(reference_csv(file))
 
     from decimal import Decimal
 
     snapshots = json.loads((ROOT / "reference/eod-snapshots.json").read_text())
     days = api.request("/reports/hub-eodpos/snapshot-days")
-    assert {d["platform"] + ":" + d["day"] for d in days} == set(snapshots)
+    source_server = {"mt4": "MT5-Live-02", "mt5": "MT5-Live-01"}
+    assert {(d["platform"], d["server"], d["day"]) for d in days} == {
+        ("mt5", source_server[a["platform"]], a["date"]) for a in snapshots.values()
+    }
     for archive in snapshots.values():
         query = urlencode(
             {
                 "from": archive["date"],
                 "to": archive["date"],
-                "platform": archive["platform"],
+                "platform": "mt5",
+                "server": source_server[archive["platform"]],
             }
         )
         total = api.request("/reports/hub-eodpos/totals?" + query)
@@ -324,7 +354,7 @@ def run(base):
         (r["ts"], r["aBook"], r["bBook"]) for r in sorted(usd, key=lambda x: x["ts"])
     ]
     assert not api.request(
-        "/reports/hub-symrisk/history/books?book=hybrid&server=MT4-Live-01"
+        "/reports/hub-symrisk/history/books?book=hybrid&server=MT5-Live-02"
     )
     servers = api.request("/reports/hub-symrisk/history/servers?server=MT5-Live-01")
     assert servers and {p["server"] for p in servers} == {"MT5-Live-01"}
@@ -345,7 +375,7 @@ def run(base):
         )
     facts = json.loads((ROOT / "reference/serving-facts.json").read_text())["facts"]
     for url, snapshot in facts.items():
-        endpoint = urlsplit(url)
+        endpoint = urlsplit(mt5_labels(url))
         if endpoint.path != "/api/serving/risk":
             continue
         filters = parse_qs(endpoint.query)

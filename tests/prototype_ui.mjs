@@ -1,3 +1,5 @@
+import { verifyDirectories } from "./directories_ui.mjs";
+import { verifyAlertDetails } from "./alert_details_ui.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -99,13 +101,25 @@ try {
   await page.getByRole("button", { name: "详情", exact: true }).first().click();
   await page.getByRole("dialog").waitFor();
   assert.ok((await page.getByRole("dialog").textContent()).includes(id));
-  await page.getByRole("dialog").locator(".ant-drawer-close").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("heading", { name: "基本信息" })
+    .waitFor();
+  await capture(page, "alert-detail");
+  await page.getByRole("dialog").locator(".ant-modal-close").click();
   await page.getByRole("button", { name: "重置", exact: true }).click();
   await page.waitForFunction(
     () =>
       document.querySelectorAll(".alert-results tr[data-row-key]").length > 1,
   );
   await capture(page, "alerts-dark");
+  await verifyDirectories(page, origin, capture);
+  await verifyAlertDetails(
+    page,
+    origin,
+    capture,
+    process.argv.includes("--test-alert-decisions"),
+  );
   await page.goto(origin + "/?mode=demo#/hub-daily");
   await page.locator(".finance-series canvas").first().waitFor();
   assert.equal(await page.locator(".finance-series canvas").count(), 3);
@@ -168,13 +182,18 @@ try {
         )
         .waitFor();
     if (route === "hub-eodpos") {
-      const platform = page.getByRole("combobox", {
-        name: "平台",
+      const server = page.getByRole("combobox", {
+        name: "服务器",
         exact: true,
       });
       const day = page.getByRole("combobox", { name: "日切日期", exact: true });
       await day.waitFor();
       const kpis = page.locator('[gs-id="kpi"] .dealer-kpis');
+      await server.press("ArrowDown");
+      await page
+        .locator(".ant-select-item-option:visible")
+        .filter({ hasText: "MT5-Live-02" })
+        .click();
       await kpis.getByText("969", { exact: true }).waitFor();
       await page.locator('[gs-id="chart"] canvas').waitFor();
       const details = page.locator('[gs-id="table"]');
@@ -187,10 +206,10 @@ try {
       await details.getByRole("button", { name: /查\s*询/ }).click();
       await details.getByText("0 条记录", { exact: true }).waitFor();
       await kpis.getByText("969", { exact: true }).waitFor();
-      await platform.press("ArrowDown");
+      await server.press("ArrowDown");
       await page
         .locator(".ant-select-item-option:visible")
-        .filter({ hasText: "MT5" })
+        .filter({ hasText: "MT5-Live-01" })
         .click();
       await details.locator("tbody tr[data-row-key]").first().waitFor();
       await day.press("ArrowDown");
@@ -220,7 +239,7 @@ try {
     .click();
   await page.locator(".risk-servers").getByText("MT5-Live-01").waitFor();
   assert.equal(
-    await page.locator(".risk-servers").getByText("MT4-Live-01").count(),
+    await page.locator(".risk-servers").getByText("MT5-Live-02").count(),
     0,
   );
   await capture(page, "risk-selected");
@@ -228,9 +247,13 @@ try {
   const families = page.locator("aside .rule-families nav");
   await families.locator('a[aria-current="page"]').waitFor();
   assert.equal(await families.locator("a").count(), 34);
+  assert.equal(await families.locator("button").count(), 0);
   await families.locator("a").nth(2).click();
   await page.waitForFunction(() => location.hash.includes("type=3"));
   await page.goto(origin + "/#/rules?type=1");
+  await page.locator(".rule-card .rule-details").first().waitFor();
+  await page.locator(".rule-recent tbody tr a").first().waitFor();
+  await capture(page, "rule-cards");
   const typeHelp = page.locator(".table-toolbar .rule-help");
   await typeHelp.hover();
   await page
@@ -246,17 +269,23 @@ try {
   const editor = page.getByRole("dialog");
   const threshold = editor.getByRole("spinbutton").first();
   await threshold.fill("12");
-  await editor.locator(".ant-drawer-title .rule-help").click();
+  await editor.locator(".ant-modal-title .rule-help").click();
   await page
     .getByRole("tooltip")
     .filter({ hasText: /开仓手数 >= 12/ })
     .waitFor();
-  await editor.locator(".ant-drawer-title .rule-help").press("Escape");
+  await editor.locator(".ant-modal-title .rule-help").press("Escape");
   const fieldHelp = editor.locator(".ant-form-item-label .rule-help").first();
   await fieldHelp.click();
   await page.getByRole("tooltip").filter({ hasText: "正好等于该值" }).waitFor();
   await fieldHelp.press("Escape");
-  await editor.locator(".ant-drawer-close").click();
+  assert.match(
+    await editor.locator(".rule-meaning").innerText(),
+    /开仓手数 >= 12/,
+  );
+  await capture(page, "rule-editor");
+  await editor.locator(".ant-modal-close").click();
+  await page.getByRole("button", { name: /^放\s*弃$/ }).click();
   await page.goto(origin + "/#/hub-abadmin");
   await page.getByRole("tab", { name: "规则匹配测试", exact: true }).click();
   await page.getByLabel("品种", { exact: true }).fill("XAUUSD.m");

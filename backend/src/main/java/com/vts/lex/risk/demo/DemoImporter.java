@@ -49,7 +49,7 @@ VALUES(?,?,?,?,?,?,?,?)
                 new GZIPInputStream(Files.newInputStream(fixture)), StandardCharsets.UTF_8))) {
       String line;
       while ((line = reader.readLine()) != null) {
-        JsonNode record = mapper.readTree(line);
+        JsonNode record = readCapture(line);
         JsonNode value = record.required(1);
         switch (record.required(0).asText()) {
           case "row" -> batch.add(reportRow(value));
@@ -125,7 +125,7 @@ VALUES(?,?,?,?,?,?,?,?)
                 new GZIPInputStream(Files.newInputStream(fixture)), StandardCharsets.UTF_8))) {
       String line;
       while ((line = reader.readLine()) != null) {
-        var record = mapper.readTree(line);
+        var record = readCapture(line);
         if (!record.required(0).asText().equals("alert")) continue;
         var row = record.required(1);
         rows.add(new Object[] {alertFields(row), row.required("id").longValue()});
@@ -150,6 +150,12 @@ SELECT 'DEMO',payload->>'$.id',payload->>'$.label',payload->>'$.beginning',paylo
 FROM report_row WHERE dataset='hub-risk' AND section_name='lp-breakdown' ORDER BY id
 ON DUPLICATE KEY UPDATE demo_id=liquidity_account.demo_id
 """);
+  }
+
+  /** Keep the archived fixture digest and the broker identities distinct on every import path. */
+  private JsonNode readCapture(String line) throws IOException {
+    return mapper.readTree(
+        line.replace("MT4-Live-01", "MT5-Live-02").replace("MT4", "MT5").replace("mt4", "mt5"));
   }
 
   private static String digest(Path fixture) throws IOException, NoSuchAlgorithmException {
@@ -203,7 +209,7 @@ ON DUPLICATE KEY UPDATE demo_id=liquidity_account.demo_id
                 new GZIPInputStream(Files.newInputStream(fixture)), StandardCharsets.UTF_8))) {
       String line;
       while ((line = input.readLine()) != null) {
-        var entry = mapper.readTree(line);
+        var entry = readCapture(line);
         String section = entry.required("section").asText();
         if (!entry.required("dataset").asText().equals(sections.get(section)))
           throw new IOException("Unexpected report scope");
@@ -255,7 +261,7 @@ ON DUPLICATE KEY UPDATE demo_id=liquidity_account.demo_id
                 new GZIPInputStream(Files.newInputStream(fixture)), StandardCharsets.UTF_8))) {
       String line;
       while ((line = in.readLine()) != null) {
-        var row = mapper.readTree(line);
+        var row = readCapture(line);
         batch.add(
             new Object[] {
               row.required("dataset").asText(),
@@ -275,6 +281,38 @@ ON DUPLICATE KEY UPDATE demo_id=liquidity_account.demo_id
     jdbc.update(
         "UPDATE demo_import SET sha256=?,imported_at=CURRENT_TIMESTAMP WHERE"
             + " dataset='report-details'",
+        hash);
+  }
+
+  @Transactional(rollbackFor = Exception.class)
+  public void refreshAccountAlerts(Path fixture) throws Exception {
+    String hash = digest(fixture);
+    if (hash.equals(lockImport("account-alerts"))) return;
+    var batch = new ArrayList<Object[]>();
+    try (var reader =
+        new BufferedReader(
+            new InputStreamReader(
+                new GZIPInputStream(Files.newInputStream(fixture)), StandardCharsets.UTF_8))) {
+      String line;
+      while ((line = reader.readLine()) != null) {
+        var account = readCapture(line);
+        batch.add(
+            new Object[] {
+              account.required("source").longValue(),
+              account.required("login").asText(),
+              account.required("pending").intValue(),
+              account.required("rows").toString()
+            });
+      }
+    }
+    jdbc.update("DELETE FROM demo_account_alert_snapshot");
+    jdbc.batchUpdate(
+        "INSERT INTO demo_account_alert_snapshot"
+            + "(source_id,account_login,pending_count,recent_alerts) VALUES(?,?,?,?)",
+        batch);
+    jdbc.update(
+        "UPDATE demo_import SET sha256=?,imported_at=CURRENT_TIMESTAMP WHERE"
+            + " dataset='account-alerts'",
         hash);
   }
 

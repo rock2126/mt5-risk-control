@@ -1,0 +1,83 @@
+{
+  "1": {
+    "groups": [
+      {
+        "name": "demo\\G1_USC_STD",
+        "currency": "USC"
+      },
+      {
+        "name": "demo\\G1_USD_STD",
+        "currency": "USD"
+      },
+      {
+        "name": "managers\\administrators",
+        "currency": "USD"
+      },
+      {
+        "name": "real\\G1_EUR_STD",
+        "currency": "EUR"
+      },
+      {
+        "name": "real\\G1_USC_STD",
+        "currency": "USC"
+      },
+      {
+        "name": "real\\G1_USD_STD",
+        "currency": "USD"
+      },
+      {
+        "name": "real\\G2_USD_STD",
+        "currency": "USD"
+      },
+      {
+        "name": "test\\testers",
+        "currency": "USD"
+      }
+    ],
+    "currencies": [
+      "AUD",
+      "BTC",
+      "CAD",
+      "CHF",
+      "ETH",
+      "EUR",
+      "GBP",
+      "JPY",
+      "NZD",
+      "USC",
+      "USD",
+      "XAG",
+      "XAU"
+    ]
+  },
+  "2": {
+    "groups": [
+      {
+        "name": "demo-usd",
+        "currency": "USD"
+      },
+      {
+        "name": "managers",
+        "currency": "USD"
+      },
+      {
+        "name": "real-cent",
+        "currency": "USC"
+      },
+      {
+        "name": "real-usd",
+        "currency": "USD"
+      }
+    ],
+    "currencies": [
+      "AUD",
+      "EUR",
+      "GBP",
+      "JPY",
+      "USC",
+      "USD",
+      "XAG",
+      "XAU"
+    ]
+  }
+}

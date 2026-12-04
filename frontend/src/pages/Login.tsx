@@ -1,4 +1,5 @@
 import { t } from "../i18n/locale";
+import Brand from "../components/Brand";
 import LanguageSelect from "../components/LanguageSelect";
 import { useState, type FormEvent } from "react";
 import { ApiError, get, write, messageOf } from "../api/client";
@@ -45,7 +46,7 @@ export default function Login({
       </div>
       <div className="login-wrap">
         <div className="login-brand">
-          <img src="/brand/lex-on-dark.svg" alt="LEX Markets" />
+          <Brand />
         </div>
         <div className="login-strap">{t("交易风控系统")}</div>
         <section className="login-card">
@@ -76,7 +77,9 @@ export default function Login({
             </button>
           </form>
         </section>
-        <div className="login-foot">LEX Markets · {t("MT5/VTS 风控系统")}</div>
+        <div className="login-foot">
+          LEX Risk Console · {t("MT5/VTS 风控系统")}
+        </div>
       </div>
     </main>
   );

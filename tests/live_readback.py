@@ -222,6 +222,20 @@ def verify_margin_monitor(api, config, service):
     return counts
 
 
+def verify_products(api, source, records):
+    directory = api.request(f"/reports/products/{source}/directory?mode=live")
+    assert directory["origin"] == "catalog"
+    def decimal(value):
+        return None if value is None or value == "NULL" else Decimal(str(value))
+    expected = sorted((symbol, bytes.fromhex(path).decode() if path != "NULL" else None,
+                       decimal(digits), decimal(contract), None if currency == "NULL" else currency)
+                      for symbol, path, digits, contract, currency in records)
+    actual = sorted((r["symbol"], r["path"], decimal(r["digits"]), decimal(r["contractSize"]),
+                     r["currencyProfit"]) for r in directory["products"])
+    assert actual == expected, f"Source {source} product details differ"
+    return len(expected)
+
+
 def verify():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", type=Path, default=ROOT / "data/live.env")
@@ -374,6 +388,20 @@ def verify():
     }
     from live_extensions import verify as verify_extensions
 
+    result["mt5"]["matchedProducts"] = verify_products(api, 103, mt5.read(
+        "SELECT Symbol,HEX(Path),Digits,ContractSize,CurrencyProfit FROM mt5_symbols"))
+    result["vts"]["matchedProducts"] = verify_products(api, 102, vts.read("""
+        WITH RECURSIVE paths AS (
+            SELECT g.id, CAST(g.group_name AS CHAR(1000)) AS path FROM trade_symbol_group g
+            WHERE NOT EXISTS (SELECT 1 FROM trade_symbol_group parent WHERE parent.id=g.parent_id)
+            UNION ALL
+            SELECT child.id, CONCAT(paths.path,CHAR(92),child.group_name)
+            FROM trade_symbol_group child JOIN paths ON paths.id=child.parent_id
+        )
+        SELECT s.symbol,HEX(CONCAT_WS(CHAR(92),NULLIF(paths.path,''),s.symbol)),
+               s.symbol_decimal,c.contract_size,c.profit_currency
+        FROM trade_symbols s LEFT JOIN paths ON paths.id=s.symbol_group_id
+        LEFT JOIN trade_symbol_conf c ON c.id=s.symbol_conf_id WHERE s.is_deleted=0"""))
     result["extendedReports"] = verify_extensions(
         api, mt5, vts, tables, config["LEX_MT5_SERVER_ZONE"]
     )

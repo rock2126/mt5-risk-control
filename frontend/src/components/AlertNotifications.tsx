@@ -73,7 +73,10 @@ export default function AlertNotifications() {
           key: String(alert.id),
           message: t("新风控告警"),
           description: alert.summary,
+          placement: "bottomRight",
           duration: 6,
+          showProgress: true,
+          pauseOnHover: false,
           onClick: () => {
             location.hash = href;
           },

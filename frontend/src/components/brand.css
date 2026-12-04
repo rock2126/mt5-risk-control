@@ -1,0 +1,33 @@
+.lex-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-align: start;
+}
+.lex-brand > img {
+  width: 33px;
+  height: 33px;
+  flex: none;
+}
+.lex-brand-copy {
+  display: grid;
+  gap: 3px;
+  white-space: nowrap;
+}
+.lex-brand-copy strong {
+  font:
+    700 17px/1.1 Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.lex-brand-copy strong span {
+  font-weight: 550;
+}
+.lex-brand-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+}

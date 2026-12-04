@@ -1,6 +1,6 @@
 """Compare every imported alert field and exercise isolated administration and mode boundaries."""
 
-import csv
+from demo_reference import mt5_labels, reference_csv
 import gzip
 import json
 import sys
@@ -31,7 +31,7 @@ def alert_contract(api):
                     value = value.capitalize()
                 if value.startswith(("=", "+", "@", "-", "\t", "\r")):
                     value = "'" + value
-                expected.append(value)
+                expected.append(mt5_labels(value))
             assert by_id[str(row["id"])] == expected, (
                 key,
                 [
@@ -44,7 +44,7 @@ def alert_contract(api):
     with (ROOT / "reference/live-audit/alerts-current.csv").open(
         encoding="utf-8-sig", newline=""
     ) as capture:
-        reader = csv.reader(capture)
+        reader = reference_csv(capture)
         assert next(reader) == exported[0]
         overlap = 0
         for row in reader:
@@ -79,7 +79,6 @@ def administration(api, viewer):
         active=True,
         products=["HUB", "RG"],
         platforms=["MT5", "VTS"],
-        maxMt4Sources=0,
         maxMt5Sources=2,
         revision=0,
     )
@@ -258,9 +257,23 @@ def registration_and_clones(api, viewer):
         "POST",
         dict(
             name="QA different platform",
-            platform="MT5" if source_platform != "MT5" else "VTS",
+            platform="qa_feed",
         ),
     )["id"]
+    registered = next(s for s in api.request("/sources/options") if s["id"] == other)
+    assert registered["platform"] == "QA_FEED"
+    api.request("/admin/sources", "POST", dict(name="Retired platform test", platform="MT4"), expected=400)
+    event = dict(
+        eventId="cross-platform-symbol", kind="open", side="buy", login="42",
+        symbol="QA_SYMBOL", symbolPath=r"QA\QA_SYMBOL", lots=1, digits=3,
+        unitsPerLot=10, profitCurrency="USD", timeUtc="2026-12-01T10:00:00Z",
+    )
+    api.request(f"/sources/{other}/events", "POST", [event])
+    catalog = api.request(f"/reports/products/{other}/directory")
+    assert catalog == dict(origin="observed", products=[dict(
+        symbol="QA_SYMBOL", path=event["symbolPath"], category="QA", digits=3,
+        contractSize=10, currencyProfit="USD",
+    )])
     api.request(
         "/rules/clones",
         "POST",

@@ -1,4 +1,4 @@
-import { Button, Checkbox, Form, Input, Modal, Select } from "antd";
+import { AutoComplete, Button, Checkbox, Form, Input, Modal } from "antd";
 import { useState } from "react";
 import type { Source } from "../api/types";
 import { write, messageOf } from "../api/client";
@@ -77,9 +77,10 @@ export default function SourceEditor({
           name="platform"
           rules={[{ required: true }]}
         >
-          <Select
+          <AutoComplete
+            maxLength={16}
             disabled={!!source}
-            options={["MT4", "MT5", "VTS"].map((value) => ({
+            options={["MT5", "VTS"].map((value) => ({
               value,
               label: value,
             }))}

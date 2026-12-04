@@ -12,7 +12,6 @@
   --line: #26354a;
   --header: rgba(10, 14, 22, 0.82);
   --accent: #4f8cff;
-  --brand-image: url("/brand/lex-on-dark.svg");
 }
 :root[data-theme="light"] {
   --canvas: #f4f6fa;
@@ -25,7 +24,6 @@
   --line: #e3e8f0;
   --header: rgba(255, 255, 255, 0.84);
   --accent: #1677ff;
-  --brand-image: url("/brand/lex-on-light.svg");
 }
 body {
   margin: 0;
@@ -58,7 +56,9 @@ body {
 .brand {
   height: 52px;
   margin: 8px 14px 4px;
-  background: var(--brand-image) center/132px auto no-repeat;
+  display: grid;
+  place-items: center;
+  color: var(--text);
 }
 .shell .ant-menu,
 .mobile-drawer .ant-menu {

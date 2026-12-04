@@ -23,7 +23,10 @@
   max-width: 392px;
 }
 .login-brand { display:flex;justify-content:center;margin-bottom:4px; }
-.login-brand img { display:block;width:180px;height:51px;object-fit:contain; }
+.login-brand { min-height:51px; }
+.login-brand .lex-brand > img { width:40px; height:40px; }
+.login-brand .lex-brand-copy strong { font-size:20px; }
+.login-brand .lex-brand-copy small { color:#96a8bd; }
 .login-strap,
 .login-foot {
   text-align: center;
