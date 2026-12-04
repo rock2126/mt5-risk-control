@@ -1,5 +1,6 @@
 import TradingPageTitle from "./components/TradingPageTitle";
 import BalanceReport from "./pages/analytics/BalanceReport";
+import ClientOverview from "./pages/analytics/ClientOverview";
 import type { Rule, RuleSchema } from "./api/types";
 import { TradingReportContext } from "./components/Results";
 import Brand from "./components/Brand";
@@ -382,6 +383,8 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
             <LiveEndOfDay />
           ) : mode === "live" && liveReports[route] ? (
             <LiveReport key={route} dataset={route} />
+          ) : mode === "demo" && route === "hub-clients" && !routeSearch ? (
+            <ClientOverview readProfiles={session.permissions.includes("SETTING_READ")} writeProfiles={session.permissions.includes("SETTING_WRITE")} />
           ) : mode === "demo" && titles[route] ? (
             <Reports
               search={routeSearch}

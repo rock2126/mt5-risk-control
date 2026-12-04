@@ -87,7 +87,7 @@ const choices: Record<string, [string, string][]> = {
   book: [
     ["a", t("A 仓")],
     ["b", t("B 仓")],
-    ["hybrid", t("混合")],
+    ["hybrid", "Hybrid"],
     ["unruled", t("未分配")],
   ],
   holdOp: [

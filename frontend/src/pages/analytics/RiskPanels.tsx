@@ -23,15 +23,9 @@ export function ServerStatus({ server }: { server?: string }) {
         .filter((r) => !server || r.server === server)
         .map((r) => (
           <span key={String(r.server)} title={String(r.lastSnapUtc)}>
-            <Tag
-              color={
-                ["ok", "online"].includes(String(r.state).toLowerCase())
-                  ? "green"
-                  : "gold"
-              }
-            >
-              {String(r.state)}
-            </Tag>
+            {["ok", "online"].includes(String(r.state).toLowerCase()) ? (
+              <i className="server-online-dot" role="img" aria-label={t("在线")} />
+            ) : <Tag color="gold">{String(r.state)}</Tag>}
             {String(r.server)} <small>{Number(r.ageSec)} s</small>
           </span>
         ))}

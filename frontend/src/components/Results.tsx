@@ -30,6 +30,7 @@ export function Failure({
   ) : null;
 }
 export function display(value: unknown): string {
+  if (typeof value === "string" && value.toLowerCase() === "hybrid") return "Hybrid";
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "number")
     return value.toLocaleString("zh-CN", {

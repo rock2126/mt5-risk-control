@@ -17,7 +17,7 @@ const allServers = { value: "", label: t("全部服务器") };
 const books = [
   ["a", "A 仓"],
   ["b", "B 仓"],
-  ["hybrid", "混合"],
+  ["hybrid", "Hybrid"],
   ["unruled", "未分配"],
 ].map(([value, label]) => ({ value, label: t(label) }));
 

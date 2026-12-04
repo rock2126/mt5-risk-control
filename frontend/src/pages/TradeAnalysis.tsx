@@ -28,6 +28,9 @@ export default function TradeAnalysis({
   open?: boolean;
   initial?: string;
 }) {
+  const [form] = Form.useForm();
+  const server = Form.useWatch("server", form) || "";
+  const options = useResource<Record<string, string[]>>("/analysis/trades/options?" + new URLSearchParams({ book: open ? "open" : "closed", server }));
   const [dimension, setDimension] = useState(initial);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -51,6 +54,8 @@ export default function TradeAnalysis({
         {t("· 客户口径")}
       </h2>
       <Form
+        form={form}
+        onValuesChange={(changed) => { if ("server" in changed) form.setFieldsValue({ group: undefined, symbol: undefined }); }}
         layout="inline"
         className="filters"
         onFinish={(v) => {
@@ -71,16 +76,20 @@ export default function TradeAnalysis({
           ["to", t("截止日期")],
         ].map(([key, label]) => (
           <Form.Item key={key} name={key} label={label}>
-            <Input
-              type={key === "from" || key === "to" ? "date" : "text"}
-              allowClear
-            />
+            {["server", "group", "symbol"].includes(key) ? (
+              <Select allowClear showSearch aria-label={label} placeholder={t("全部")}
+                optionFilterProp="label" popupMatchSelectWidth={false}
+                classNames={{ popup: { root: "full-label-popup" } }}
+                style={{ minWidth: 150 }} loading={options.loading}
+                options={(options.data?.[key] ?? []).map((value) => ({ value, label: value }))} />
+            ) : <Input aria-label={label} type={key === "login" ? "text" : "date"} allowClear />}
           </Form.Item>
         ))}
         <Button htmlType="submit" type="primary">
           {t("计算")}
         </Button>
       </Form>
+      <Failure error={options.error} retry={options.reload} />
       <Failure error={data.error} />
       <div className="metrics">
         {[

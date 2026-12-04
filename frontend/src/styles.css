@@ -490,3 +490,21 @@ h3 {
 [data-theme="light"] .report-number[data-sign="-1"], [data-theme="light"] .trade-side.sell { color: #bd3149; }
 [data-theme="light"] .trade-side.buy { background: #e4f6ee; border-color: #abdcc7; }
 [data-theme="light"] .trade-side.sell { background: #fff0f2; border-color: #efbec7; }
+
+.server-online-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: #35d99b;
+  animation: server-online-pulse 1.8s ease-out infinite;
+}
+@keyframes server-online-pulse {
+  from { box-shadow: 0 0 0 0 rgba(53,217,155,.55); }
+  to { box-shadow: 0 0 0 5px rgba(53,217,155,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .server-online-dot { animation: none; }
+}

@@ -37,6 +37,20 @@ public class TradeAnalysis {
   }
 
   @Transactional(readOnly = true)
+  @GetMapping("/trades/options")
+  public Map<String, List<String>> options(@RequestParam(defaultValue = "closed") String book,
+      @RequestParam(defaultValue = "") String server) {
+    mode.require("DEMO");
+    if (!book.equals("open") && !book.equals("closed"))
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid trade book");
+    var args = Map.of("dataset", book.equals("open") ? "hub-open" : "hub-report", "server", server);
+    String scope = " FROM report_row WHERE dataset=:dataset AND section_name='positions'";
+    String selected = scope + " AND (:server='' OR server_name=:server)";
+    return Map.of("server", jdbc.queryForList("SELECT DISTINCT server_name" + scope + " ORDER BY 1", args, String.class),
+        "group", jdbc.queryForList("SELECT DISTINCT group_name" + selected + " AND group_name<>'' ORDER BY 1", args, String.class),
+        "symbol", jdbc.queryForList("SELECT DISTINCT symbol" + selected + " AND symbol<>'' ORDER BY 1", args, String.class));
+  }
+
   @GetMapping("/trades")
   public Map<String, Object> trades(
       @RequestParam(defaultValue = "closed") String book,

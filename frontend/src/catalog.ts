@@ -16,7 +16,7 @@ export const groups = [
     items: [
       ["hub-daily", t("日度趋势")],
       ["hub-country", t("国家分析")],
-      ["hub-clients", t("客户排行")],
+      ["hub-clients", t("客户总览")],
       ["hub-account", t("客户查询")],
     ],
   },
