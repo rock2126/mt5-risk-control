@@ -1,3 +1,4 @@
+import { ServerCards, TurnoverRanking } from "./RiskServerPanels";
 import { CurrencyExposureCard, LiquidityBreakdown } from "./RiskExposureCards";
 import { WarningOutlined, RiseOutlined } from "@ant-design/icons";
 import RiskExceptions from "./RiskExceptions";
@@ -60,10 +61,6 @@ export function useRiskPanels(
     "/reports/hub-risk/risk-exceptions",
   );
   const [server] = JSON.parse(selection || allScope) as string[];
-  const serverRows = useResource<Page<Row>>(
-    "/reports/hub-risk/servers?" +
-      new URLSearchParams(server ? { server } : {}),
-  );
   const settled = [...history]
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(-days);
@@ -209,28 +206,29 @@ export function useRiskPanels(
       ),
     },
     {
+      id: "turnover",
+      title: t("今日成交额前 20 个品种"),
+      subtitle: t("成交额（USD），从高到低"),
+      width: 6,
+      height: 17,
+      fitSummary: true,
+      content: exposure.error ? (
+        <Failure error={exposure.error} retry={exposure.reload} />
+      ) : (
+        <TurnoverRanking
+          rows={exposure.data?.rows ?? []}
+          loading={exposure.loading}
+        />
+      ),
+    },
+    {
       id: "servers",
-      title: t("服务器汇总"),
-      width: 12,
-      height: 8,
+      title: t("服务器明细"),
+      width: 6,
+      height: 12,
+      fitSummary: true,
       content: (
-        <>
-          <Failure error={serverRows.error} />
-          <ResultTable
-            rows={serverRows.data?.rows ?? []}
-            fields={[
-              "server",
-              "accountCount",
-              "openPositionCount",
-              "equity",
-              "balance",
-              "margin",
-              "marginFree",
-              "todayClosedPnl",
-            ]}
-            loading={serverRows.loading}
-          />
-        </>
+        <ServerCards rows={(totals?.servers as Row[] | undefined) ?? []} />
       ),
     },
   ];
@@ -241,7 +239,6 @@ export function useRiskPanels(
       exposure.reload();
       currencies.reload();
       exceptions.reload();
-      serverRows.reload();
     },
   };
 }

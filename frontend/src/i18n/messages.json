@@ -1183,5 +1183,11 @@
   "B-book 盈亏": "B-book P&L",
   "LP 盈亏": "LP P&L",
   "LP 盈亏按全平台结算。": "LP P&L is settled across all servers.",
-  "LP 盈亏：今日未结，今天没有点。": "LP P&L is pending settlement for today."
+  "LP 盈亏：今日未结，今天没有点。": "LP P&L is pending settlement for today.",
+  "今日成交额前 20 个品种": "Top 20 products by volume",
+  "成交额（USD），从高到低": "Turnover today (USD), largest first",
+  "服务器明细": "Per-server detail",
+  "保证金水平": "Margin level",
+  "账户数 / 持仓数": "Accounts / positions",
+  "权益": "Equity"
 }

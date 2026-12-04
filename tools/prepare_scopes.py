@@ -82,6 +82,7 @@ def prepare(source, output):
                 }
                 if report == "risk":
                     record["row"]["baseline"] = baselines[scope_key]
+                    record["row"]["servers"] = doc["servers"]
                 yield record
             if report == "risk":
                 for row in doc["exposure"]:

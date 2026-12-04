@@ -383,6 +383,12 @@ def run(base):
         filters = parse_qs(endpoint.query)
         selection = [filters.get(key, [""])[0] for key in ("server", "groups", "book")]
         query = urlencode({"scope": json.dumps(selection, separators=(",", ":"))})
+        detail = api.request("/reports/hub-risk/totals-scoped?" + query)["rows"][0]
+        assert detail["servers"] == json.loads(mt5_labels(json.dumps(snapshot["servers"]))), selection
+        exposure = api.request("/reports/hub-risk/exposure-scoped?size=200&" + query)
+        assert {row["symbol"]: row["tradeVolumeUsd"] for row in exposure["rows"]} == {
+            row["symbol"]: row["tradeVolumeUsd"] for row in snapshot["exposure"]
+        }, selection
         exported = api.request(risk_csv + "?" + query)
         rows = exported[2 : exported.index([])]
         expected_rows = snapshot["exposure"]

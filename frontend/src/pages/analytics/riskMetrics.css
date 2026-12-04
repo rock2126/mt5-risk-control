@@ -212,3 +212,57 @@
     max-width: 100%;
   }
 }
+.turnover-ranking {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.turnover-ranking li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(58px, auto) 1fr 68px;
+  gap: 8px;
+  font-size: 12px;
+}
+.turnover-ranking data {
+  text-align: right;
+}
+.turnover-track i {
+  display: block;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.risk-server-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+.risk-server-cards article {
+  padding: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 5%, var(--panel));
+}
+.risk-server-cards h3 {
+  margin: 0 0 10px;
+}
+.risk-server-cards dl {
+  display: grid;
+  margin: 0;
+  gap: 6px;
+}
+.risk-server-cards dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.risk-server-cards dt {
+  color: var(--muted);
+}
+.risk-server-cards dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

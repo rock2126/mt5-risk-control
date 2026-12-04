@@ -12,6 +12,56 @@ export async function verifyTradingCenter(page, origin, capture) {
   );
   assert.equal(await cards.locator(".metric-meter").count(), 2);
   assert.equal(await cards.locator("svg rect").count(), 32);
+  const scope = new URLSearchParams({
+    mode: "demo",
+    scope: '["","",""]',
+    size: "200",
+  });
+  const response = await page.request.get(
+    origin + "/api/reports/hub-risk/exposure-scoped?" + scope,
+  );
+  assert.ok(response.ok());
+  const { rows } = await response.json();
+  const expected = rows
+    .map((r) => [r.symbol, r.tradeVolumeUsd])
+    .sort(([a, va], [b, vb]) => vb - va || a.localeCompare(b))
+    .slice(0, 20);
+  const ranks = item("turnover").locator("li");
+  await ranks.first().waitFor();
+  assert.deepEqual(
+    await ranks.evaluateAll((items) =>
+      items.map((el) => [
+        el.firstElementChild.textContent,
+        Number(el.querySelector("data").value),
+      ]),
+    ),
+    expected,
+  );
+  const servers = item("servers").locator("article");
+  await servers.getByText("900 / 1,622", { exact: true }).waitFor();
+  await servers.getByText("500 / 969", { exact: true }).waitFor();
+  for (const [name, value] of [
+    ["服务器", "MT5-Live-01"],
+    ["账户组", "real\\AUD\\A"],
+  ]) {
+    const select = page.getByRole("combobox", { name, exact: true });
+    await select.fill(value);
+    await page
+      .locator(".ant-select-dropdown:visible .ant-select-item-option-active")
+      .getByText(value, { exact: true })
+      .waitFor();
+    await select.press("Enter");
+    if (name === "服务器") {
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll(".risk-server-cards article").length === 1,
+      );
+    }
+  }
+  await servers.getByText("53 / 106", { exact: true }).waitFor();
+  assert.equal(await servers.count(), 1);
+  await page.getByRole("button", { name: /^重\s*置$/ }).click();
+  await servers.getByText("900 / 1,622", { exact: true }).waitFor();
   const exceptions = item("exceptions").locator(".exception-cards > div");
   await exceptions.first().waitFor();
   assert.equal(await exceptions.count(), 4);
@@ -24,7 +74,7 @@ export async function verifyTradingCenter(page, origin, capture) {
   for (const days of [14, 30, 7]) {
     await item("trend").locator(".ant-select-selector").click();
     await page
-      .locator(".ant-select-dropdown:visible")
+      .locator(".ant-select-dropdown:visible .ant-select-item-option")
       .getByText(days + "D", { exact: true })
       .click();
     await item("trend")

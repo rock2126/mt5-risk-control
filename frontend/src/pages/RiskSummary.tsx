@@ -27,15 +27,12 @@ export default function RiskSummary() {
   const available = useResource<Page<Row>>(
     "/reports/hub-risk/totals-scoped?size=200",
   );
-  const scopeQuery = selection
-    ? "-scoped?scope=" + encodeURIComponent(selection) + "&"
-    : "?";
+  const scopeQuery = new URLSearchParams({ scope: selection || allScope });
   const totals = useResource<Page<Row>>(
-    "/reports/hub-risk/totals" + scopeQuery + "size=1",
+    "/reports/hub-risk/totals-scoped?" + scopeQuery + "&size=1",
   );
   const history = useResource<Page<Row>>(
-    "/reports/hub-risk/history-scoped?" +
-      new URLSearchParams({ scope: selection || allScope, size: "200" }),
+    "/reports/hub-risk/history-scoped?" + scopeQuery + "&size=200",
   );
   const lp = useResource<LiquidityAccount[]>("/liquidity");
   const equityValue = numeric(totals.data?.rows[0]?.equity);
