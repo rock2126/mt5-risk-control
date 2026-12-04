@@ -1,0 +1,273 @@
+{
+  "quick": [
+    {
+      "zh": {
+        "h": "登录与导航",
+        "b": "使用管理员分配的账号登录;左侧导航切换页面,右上角 English / 中文 一键切换整站语言。您的角色决定可见的页面——没有权限的页面不会出现在导航里。"
+      },
+      "en": {
+        "h": "Sign-in & navigation",
+        "b": "Sign in with the account your administrator assigned; switch pages from the left navigation, and switch the whole site between English / 中文 at the top right. Your role decides which pages you see — pages you lack access to simply do not appear in the navigation."
+      }
+    },
+    {
+      "zh": {
+        "h": "服务器时间与 UTC",
+        "b": "左侧栏同时显示「服务器时间」(broker 墙钟)与「UTC 时间」。全站「今日 / 交易日」按 broker 交易日统计,与您本地日历日不一定一致。"
+      },
+      "en": {
+        "h": "Server time vs UTC",
+        "b": "The sidebar shows both Server Time (the broker's wall clock) and UTC. All \"today / trading day\" figures follow the broker trading day, which does not necessarily line up with your local calendar day."
+      }
+    },
+    {
+      "zh": {
+        "h": "数据起点",
+        "b": "「全期 / 所有历史记录」= 本系统库内的全部记录；起点取决于该服务器采集/回补到多早——可能早至开户，也可能只从采集上线起。"
+      },
+      "en": {
+        "h": "Data start",
+        "b": "\"Lifetime / all history\" means every record this system holds; how far back that reaches depends on the server's collection and backfill depth — it may go back to account opening, or only to the day collection started."
+      }
+    },
+    {
+      "zh": {
+        "h": "查询与导出",
+        "b": "查询类页面(近期盈亏、客户查询、持仓报告等)选好条件后点「查询」加载;多数表格支持点表头排序;带「导出 CSV」按钮的页面可把当前表格导出到 Excel(是否可导出由角色决定)。"
+      },
+      "en": {
+        "h": "Query & export",
+        "b": "Query-style pages (Recent P&L, Client Lookup, Open Positions, …) load after you set the conditions and click Query; most tables sort by clicking a header; pages with a \"Export CSV\" button can send the current table to Excel (whether you can export is decided by your role)."
+      }
+    },
+    {
+      "zh": {
+        "h": "组别筛选与组别方案",
+        "b": "带「组别筛选」的页面可多选组别。旁边的「方案」按钮可把当前勾选的组别存成方案(只存组别),以后点一下方案名即可重新勾选;方案保存在服务器上您自己的账号下,换电脑也能用,所有带组别筛选的页面共用同一份。"
+      },
+      "en": {
+        "h": "Group filter & profiles",
+        "b": "Pages with a Group Filter let you tick several groups. The Profiles button beside it saves the ticked groups under a name (groups only), and one click on that name ticks them again later; profiles are kept on the server under your own account, so they follow you to any computer, and every page with a Group Filter shares the same list."
+      }
+    }
+  ],
+  "pages": [
+    {
+      "route": "hub-risk",
+      "zh": {
+        "name": "风险总览",
+        "desc": "全服风险仪表盘:各品种净敞口、浮动盈亏与权益,以及当日关键指标与 A/B 归因卡片。敞口明细支持「手数 / Volume」两种视图切换,行可展开查看各服务器分解。LP 实际盈亏表(LP Breakdown)保存在服务器上,所有用户看到同一份:内置 LP 行的 Current 自动更新,其余数值由有 LP 编辑权限的用户维护,其他用户只读。本页的版式因部署而异:新版把关键指标分为「权益与余额」「保证金与风险」「账户与出入金」「盈亏表现」四组(带涨跌与近 7 天走势),并显示服务器状态、近 24 小时盈亏异常、盈亏趋势、三个页签的货币敞口和 LP 权益分布。「敞口明细」标题旁的「导出 CSV」把敞口明细和 LP Breakdown 导出到一个文件。"
+      },
+      "en": {
+        "name": "Risk Overview",
+        "desc": "Site-wide risk dashboard: net exposure by symbol, floating P&L and equity, plus the day's key indicators and A/B attribution cards. The exposure table offers Lots / Volume views and rows expand to a per-server breakdown. The LP Breakdown table is stored on the server, so every user sees the same figures: built-in LP rows update their Current value automatically, and the other values are maintained by users with LP editing permission (read-only for everyone else). The layout of this page varies by deployment: the redesigned layout groups the key indicators into Equity & Balance, Margin & Risk, Activity and P&L Performance (each with its change and a 7-day line) and adds a server status strip, P&L exceptions over the last 24 hours, a P&L trend, a three-tab currency exposure and the LP equity distribution. The Export CSV button next to the Exposure Detail title saves the exposure detail and the LP Breakdown in one file."
+      }
+    },
+    {
+      "route": "hub-currency",
+      "zh": {
+        "name": "货币敞口",
+        "desc": "把各品种净敞口按货币维度汇总,查看全服敞口在各货币上的分布与方向,用于评估货币层面的风险集中度。支持 CSV 导出。"
+      },
+      "en": {
+        "name": "Currency Exposure",
+        "desc": "Aggregates net exposure by currency so you can see how the book is spread across currencies and in which direction — useful for judging currency-level concentration. CSV export supported."
+      }
+    },
+    {
+      "route": "hub-symrisk",
+      "zh": {
+        "name": "品种风险",
+        "desc": "按品种查看客户持仓与风险:多空 / 净持仓、浮动与已实现盈亏,并附过去 24 小时的采样图与按服务器的对照图。明细表支持 CSV 导出。表格还列出今日 A Book 与 B Book 的成交额。"
+      },
+      "en": {
+        "name": "Symbol Risk",
+        "desc": "Per-symbol view of client positions and risk: long / short / net, floating and realised P&L, with a 24-hour sampled chart and a per-server comparison chart. The detail table supports CSV export.The table also shows today's A Book and B Book turnover."
+      }
+    },
+    {
+      "route": "hub-nop",
+      "zh": {
+        "name": "NOP 监控",
+        "desc": "对冲核对页:按核心品种对比对冲持仓与 LP 实际持仓,差额超容差标红,实时刷新。附 LP 账户 / 保证金卡片与差额历史图;core 行可展开查看对冲账号明细(明细表可点表头排序)。LP 场馆的日终 Sweep 调整会被自动识别(灰色 ↺sweep 徽标)。核对表支持 CSV 导出（不含展开行里的账号明细）。"
+      },
+      "en": {
+        "name": "NOP Monitor",
+        "desc": "Hedge reconciliation: per core symbol it puts the hedge side next to the LP's actual positions and flags differences beyond tolerance, refreshing live. Includes LP account / margin cards, a difference-history chart, and expandable per-account detail (click a column header of the detail table to sort it). End-of-day sweep adjustments at the LP venue are recognised automatically (grey ↺sweep badge). The reconciliation table supports CSV export (without the per-account detail of expanded rows)."
+      }
+    },
+    {
+      "route": "hub-daily",
+      "zh": {
+        "name": "日度趋势",
+        "desc": "按日汇总的趋势页:每日成交额、盈亏与 DPM 等指标,用于观察逐日走势与结构变化。「日度汇总」表支持 CSV 导出。"
+      },
+      "en": {
+        "name": "Daily Trends",
+        "desc": "Day-by-day trends: turnover, P&L and DPM per day, for watching how things move over time. The daily summary table supports CSV export."
+      }
+    },
+    {
+      "route": "hub-country",
+      "zh": {
+        "name": "国家分析",
+        "desc": "按国家维度分析所选时段内各国的成交额、出入金 / 净入金与盈亏指标,附按国家的日度图表。时段跟随日期选择器;所有表格支持 CSV 导出。"
+      },
+      "en": {
+        "name": "Country Analysis",
+        "desc": "Analyses turnover, deposits / withdrawals and P&L by country for the period you select, with per-country daily charts. The window follows the date picker; all tables support CSV export."
+      }
+    },
+    {
+      "route": "hub-clients",
+      "zh": {
+        "name": "客户总览",
+        "desc": "按所选时段查看四张汇总卡和盈利、亏损两个 Top 200 榜，包含当前有持仓但区间内无平仓的账户。页面每 60 秒刷新，可导出整份清单或单个榜单。"
+      },
+      "en": {
+        "name": "Client Overview",
+        "desc": "Review four summary cards and the Top 200 profit and loss boards for the selected period, including accounts with open positions and no closes in the period. The page refreshes every 60 seconds. Export the full list or either board."
+      }
+    },
+    {
+      "route": "hub-account",
+      "zh": {
+        "name": "客户查询",
+        "desc": "按邮箱 / 姓名 / 账号 / 证件号查询单个客户,跨服务器 汇总其全部账号:净值、浮动、已实现、出入金,以及交易行为画像与 Score Card。支持时间段查询。下方还有该客户的「A/B归因截图」;开通 RiskGuard 时另有「告警汇总」,列出各账号按规则的告警次数与最近触发时间,点次数即在新标签页打开对应的告警记录。有「近 7 天 / 近 30 天 / 近90天」快捷按钮；查到的账户和在仓明细可导出为 CSV。"
+      },
+      "en": {
+        "name": "Client Lookup",
+        "desc": "Look up one client by email / name / login / ID and see all their accounts across servers: equity, floating, realised, deposits and withdrawals, plus a trading-behaviour profile and Score Card. Supports date-range queries. Further down are the client's A/B Snapshots, and, when your company has RiskGuard, an Alert Summary listing each account's alert count and last trigger per rule — click a count to open those alerts in a new tab. Last 7d / Last 30d / Last 90d buttons set the dates; the accounts and open positions found can be exported as CSV."
+      }
+    },
+    {
+      "route": "hub-open",
+      "zh": {
+        "name": "持仓报告",
+        "desc": "当前持仓明细:全部服务器叠加为一张表,字段仿平仓报告,另含当前价与浮动盈亏;点「查询」加载。明细分页显示:表格下方可翻页、选每页行数;默认按浮动盈亏 (USD) 从大到小,点表头按全部持仓排序;翻页和排序沿用上一次「查询」的条件。附「按品种汇总」,可从品种行下钻到账号层并导出。导出包含全部持仓,不跟随屏幕上的排序和翻页。查询栏可按开仓时间、类型（买 / 卖）、姓名、币种筛选，账号和品种可以填多个；明细表上方的「列显示」可隐藏不需要的列，导出始终是全部列。"
+      },
+      "en": {
+        "name": "Open Positions",
+        "desc": "Current open positions: all servers stacked into one table with the same columns as Closed Positions plus current price and floating P&L; click Query to load. The detail comes in pages: page through it and choose the rows per page under the table; it starts with the biggest floating P&L in USD, and a header click sorts every position; paging and sorting keep the conditions of your last Query. Includes a per-symbol summary that drills down to accounts, with export. The export holds every position and does not follow the on-screen sort or page. The query bar also filters by open time, type (Buy / Sell), name and currency, and Login and Symbol take several values; the Columns button above the detail hides columns you do not need, and the export always holds every column."
+      }
+    },
+    {
+      "route": "hub-report",
+      "zh": {
+        "name": "平仓报告",
+        "desc": "平仓明细报表:一笔持仓一行,含开 / 平时间与价格、手数、佣金 / 库存费等费用项与盈亏,底部附按品种汇总。明细分页显示:表格下方可翻页、选每页行数;点表头按整个时段排序;翻页和排序沿用上一次「查询」的条件。支持导出;导出不跟随屏幕上的排序和翻页,按平仓时间从新到旧。查询栏可按开仓时间、类型（买 / 卖）、姓名、币种筛选，账号和品种可以填多个；明细表上方的「列显示」可隐藏不需要的列，导出始终是全部列。"
+      },
+      "en": {
+        "name": "Closed Positions",
+        "desc": "Closed-position detail — one row per position with open / close times and prices, lots, commission / swap and other fee items and P&L, plus a per-symbol summary at the bottom. The detail comes in pages: page through it and choose the rows per page under the table; a header click sorts the whole period; paging and sorting keep the conditions of your last Query. Export supported; the export does not follow the on-screen sort or page and lists the newest close first. The query bar also filters by open time, type (Buy / Sell), name and currency, and Login and Symbol take several values; the Columns button above the detail hides columns you do not need, and the export always holds every column."
+      }
+    },
+    {
+      "route": "hub-eodpos",
+      "zh": {
+        "name": "日切持仓",
+        "desc": "每个交易日翻日时刻冻结的持仓快照,用于回查历史某日日切时的在仓。金额按账户原币显示。任何有数据的日期都可选。该日全部持仓分页显示,默认按 |盈亏| 从大到小;点表头按整天排序,表格上方的列筛选作用于整天,指标卡与图表始终是整天的合计。导出包含全部符合列筛选的持仓,按 |盈亏| 从大到小。表格上方还可按开仓时间（从 / 到）和备注筛选；账号按完整账号匹配、品种按开头匹配，都可以填多个；「列显示」可隐藏不需要的列，导出始终是全部列。"
+      },
+      "en": {
+        "name": "EOD Positions",
+        "desc": "The position snapshot frozen at each trading day's rollover, for looking back at what was open at a past day-end. Amounts are shown in each account's own deposit currency. Any day with data can be picked. Every position of the day comes in pages, biggest |P&L| first; a header click sorts the whole day, the column filters above the table apply to the whole day, and the cards and chart always total the whole day. The export holds every position that passes the column filters, biggest |P&L| first. Above the table you can also filter by open time (from / to) and comment; Login matches whole account numbers and Symbol the start of the symbol, and both take several values; the Columns button hides columns you do not need, and the export always holds every column."
+      }
+    },
+    {
+      "route": "hub-sympnl",
+      "zh": {
+        "name": "品种盈亏",
+        "desc": "按品种统计所选时段的盈亏、成交额与 DPM;时段跟随日期选择器。明细表支持 CSV 导出。"
+      },
+      "en": {
+        "name": "Symbol P&L",
+        "desc": "Per-symbol P&L, turnover and DPM for the period you select; the window follows the date picker. The detail table supports CSV export."
+      }
+    },
+    {
+      "route": "hub-recent",
+      "zh": {
+        "name": "近期盈亏",
+        "desc": "按所选时间段合计每个账户的已实现盈亏。选择开始 / 结束日期后点「查询」加载(进页不自动查询)。有当日 / 近三日 / 本周 / 本月 / 近 7 天 / 近 30 天快捷按钮；「导出榜单 CSV」导出屏幕上的两张榜。"
+      },
+      "en": {
+        "name": "Recent P&L",
+        "desc": "Totals each account's realised P&L over the period you choose. Pick a start and end date and click Query (the page does not query on entry). Today / Last 3d / This week / This month / Last 7d / Last 30d buttons run the query at once; Export boards CSV saves the two boards as shown."
+      }
+    },
+    {
+      "route": "hub-balance",
+      "zh": {
+        "name": "余额变化",
+        "desc": "出入金与余额调整流水:逐笔显示时间、账号、类型、金额、货币与订单号。支持筛选与 CSV 导出。明细分页显示：表格下方可翻页、选每页行数；点表头按整个时段排序；翻页和排序沿用上一次「查询」的条件。导出按当前的筛选条件导出全部记录，不跟随屏幕上的排序和翻页，按时间从新到旧。账号可以填多个。"
+      },
+      "en": {
+        "name": "Balance Changes",
+        "desc": "Deposit / withdrawal and balance-adjustment activity: time, account, type, amount, currency and order number for each entry. Filters and CSV export supported. The detail comes in pages: page through it and choose the rows per page under the table; a header click sorts the whole period; paging and sorting keep the conditions of your last Query. The export holds every record for the current filters; it does not follow the on-screen sort or page and lists the newest first. Login takes several account numbers."
+      }
+    },
+    {
+      "route": "hub-abadmin",
+      "zh": {
+        "name": "A/B 路由管理",
+        "desc": "A/B 路由与归因的管理与对账,共五个页签:比例规则(决定「NOP 监控」中的应对冲量;组名匹配用 glob 语法,后缀匹配写 `*_H`,不是 `_H`;可用「路由试算器」查看命中哪条规则)、STP Logs(带生效时间的账户级记录,决定 A/B 盈亏归因)、带仓转事件、A/B归因截图(账户改组、STP 记录或带仓转发生时自动保存的账户与持仓快照)、对账。页面底部的「LP 告警阈值」卡片设置 LP 告警的触发条件。除比例规则表外,各表支持点表头排序与导出;修改需要 A/B 路由管理权限。"
+      },
+      "en": {
+        "name": "A/B Routing",
+        "desc": "A/B routing and attribution administration and reconciliation across five tabs: Routing Rules (sets what the NOP Monitor expects to be hedged; group patterns use glob syntax — write `*_H` for a suffix, not `_H`; the Route tester shows which rule matches), STP Logs (account-level records with effective windows that drive A/B P&L attribution), Carry-Transfer Events, A/B Snapshots (account and position snapshots saved automatically on a group change, an STP record or a carry transfer) and Reconciliation. The LP alert thresholds card at the bottom sets when LP alerts fire. Every table except Routing Rules sorts by header click and supports export; making changes needs permission to manage A/B Routing."
+      }
+    }
+  ],
+  "faq": [
+    {
+      "zh": {
+        "q": "为什么有的格子显示「—」?",
+        "a": "「—」表示\"不知道 / 不适用\",不是 0。系统的原则是算不出的数就留空,绝不用 0 冒充。如果您认为该处本应有数值,请截图联系我们。"
+      },
+      "en": {
+        "q": "Why do some cells show \"—\"?",
+        "a": "\"—\" means \"unknown / not applicable\" — it is not zero. The system leaves a value blank rather than passing off a 0 as the answer. If you believe a number should be there, send us a screenshot."
+      }
+    },
+    {
+      "zh": {
+        "q": "页面上的时间为什么和我的本地时间对不上?",
+        "a": "全站按 broker 交易日统计;左侧栏同时显示服务器时间与 UTC 时间。您本地时区的\"今天\"与 broker 交易日不一定重合,所以「今日」类数字与本地日历日可能有偏移。"
+      },
+      "en": {
+        "q": "Why do the times on screen not match my local time?",
+        "a": "Everything is counted on the broker trading day; the sidebar shows both server time and UTC. Your local \"today\" does not necessarily coincide with the broker day, so \"today\" figures can be offset from your local calendar day."
+      }
+    },
+    {
+      "zh": {
+        "q": "「全期」是客户开户以来吗?",
+        "a": "取决于服务器：历史回补到开户起的服务器，「全期」就是开户以来；只从采集上线起采的服务器，更早的历史不在库内。以「数据起点」为准。"
+      },
+      "en": {
+        "q": "Does \"lifetime\" mean since the client opened the account?",
+        "a": "It depends on the server: where history was backfilled to the account's opening, lifetime is since opening; where collection started later, earlier history is not held. The data start is the reference."
+      }
+    },
+    {
+      "zh": {
+        "q": "换了电脑,LP 实际盈亏表(LP Breakdown)会丢吗?谁可以修改?",
+        "a": "不会。该表保存在服务器上,所有用户、所有电脑看到的是同一份,清除浏览器数据也不影响。内置 LP 行的 Current 自动更新;其余数值由有 LP 编辑权限的用户填写并保存,其他用户只读。没有数据时相关卡片显示「—」。"
+      },
+      "en": {
+        "q": "Will the LP Breakdown be lost if I switch computers? Who can edit it?",
+        "a": "No. The table is stored on the server, so every user on every computer sees the same figures, and clearing browser data does not affect it. Built-in LP rows update their Current value automatically; the other values are entered and saved by users with LP editing permission, and are read-only for everyone else. While there is no data, the related cards show \"—\"."
+      }
+    },
+    {
+      "zh": {
+        "q": "有疑问或发现数字不对怎么办?",
+        "a": "请把页面截图(带上所选时间段与筛选条件)发给我们,我们会核对后回复。"
+      },
+      "en": {
+        "q": "What if I have a question or a number looks wrong?",
+        "a": "Send us a screenshot of the page including the selected period and filters, and we will check it and get back to you."
+      }
+    }
+  ]
+}

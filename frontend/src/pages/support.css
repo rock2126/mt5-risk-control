@@ -1,0 +1,130 @@
+.support-page {
+  --support-secondary: #a9bad0;
+  --support-border: rgba(140, 175, 220, 0.12);
+  font-size: 14px;
+  line-height: 22px;
+}
+[data-theme="light"] .support-page {
+  --support-secondary: #46586f;
+  --support-border: var(--line);
+}
+.support-heading,
+.support-section-heading,
+.support-jumps {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.support-heading {
+  margin-bottom: 16px;
+}
+.support-heading h1 {
+  font-size: 22px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.support-heading span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.support-card {
+  margin: 0 0 16px;
+  padding: 20px;
+  border: 1px solid var(--support-border);
+  border-radius: 12px;
+  background: linear-gradient(var(--panel-top), var(--panel));
+  scroll-margin-top: 68px;
+}
+.support-jumps {
+  align-items: center;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.support-jumps button {
+  padding: 4px 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.support-jumps button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.support-section-heading {
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--support-border);
+}
+.support-section-heading h2 {
+  margin: 0;
+  font-size: 14.5px;
+}
+.support-section-heading > span,
+.support-footer,
+.support-body small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.support-body {
+  padding: 4px 16px 16px;
+  overflow-wrap: anywhere;
+}
+.support-body ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.support-body li,
+.support-body p {
+  color: var(--support-secondary);
+  line-height: 1.7;
+}
+.support-body li {
+  margin: 6px 0;
+}
+.support-body strong {
+  color: var(--text);
+}
+.support-body article {
+  padding: 11px 0;
+}
+.support-body article + article,
+.support-body details + details {
+  border-top: 1px solid var(--support-border);
+}
+.support-body h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.support-body small {
+  display: inline-block;
+  margin-left: 9px;
+  font-weight: 400;
+}
+.support-body p {
+  margin: 5px 0 0;
+}
+.support-body summary {
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.support-body details p {
+  margin: 0 0 12px;
+}
+.support-footer {
+  margin: 14px 0 0;
+}
+@media (max-width: 640px) {
+  .support-card {
+    padding: 12px;
+  }
+  .support-section-heading,
+  .support-body {
+    padding-inline: 4px;
+  }
+}

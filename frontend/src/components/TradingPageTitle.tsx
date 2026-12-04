@@ -122,14 +122,19 @@ const liveDescriptions: Record<string, Description> = {
   ],
 };
 
-export default function TradingPageTitle({ route }: { route: string }) {
+export function tradingPageDescription(route: string) {
   const description =
     (dataMode() === "live" ? liveDescriptions[route] : undefined) ??
     descriptions[route];
+  return description?.[language === "en" ? 1 : 0];
+}
+
+export default function TradingPageTitle({ route }: { route: string }) {
+  const description = tradingPageDescription(route);
   return (
     <div className="page-introduction">
       <h1>{titles[route]}</h1>
-      {description && <p>{description[language === "en" ? 1 : 0]}</p>}
+      {description && <p>{description}</p>}
     </div>
   );
 }

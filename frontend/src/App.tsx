@@ -311,7 +311,7 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
         page = <Profile changePassword={() => setChangingPassword(true)} />;
         break;
       case "support":
-        page = <Support />;
+        page = <Support routes={routes} />;
         break;
       case "engine":
         page = <EngineStatus />;
