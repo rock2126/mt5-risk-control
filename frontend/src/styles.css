@@ -452,3 +452,8 @@ h3 {
   .report-row-details { --report-detail-width: calc(100cqw - 56px); }
 }
 .report-row-details h3 { margin: 6px 0; font-size: 14px; }
+
+@media (min-width: 801px) and (max-width: 1280px) {
+  .shell header { flex-wrap: wrap; height: auto; padding-block: 5px; }
+  .shell header .header-actions { margin-inline-start: auto; }
+}

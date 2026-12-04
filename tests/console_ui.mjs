@@ -221,7 +221,23 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     const tabs = page.locator("header .workspace-tabs");
     assert.equal(
       await tabs.locator("a > .anticon[aria-hidden=true]:first-child").count(),
-      4,
+      5,
+    );
+    const settings = tabs.getByRole("link", { name: "全局设置", exact: true });
+    await settings.click();
+    await page
+      .getByRole("heading", { name: "全局设置", exact: true })
+      .waitFor();
+    assert.deepEqual(
+      await tabs.locator('[aria-current="page"]').allTextContents(),
+      ["全局设置"],
+    );
+    assert.equal(
+      await page
+        .locator("aside")
+        .getByRole("menuitem", { name: "全局设置", exact: true })
+        .count(),
+      0,
     );
     const help = tabs.getByRole("link", { name: "帮助", exact: true });
     await help.click();
@@ -396,8 +412,14 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
       assert.deepEqual(
         await tabs.getByRole("link").allTextContents(),
         language === "zh"
-          ? ["交易中心", "风控中心", "平台管理", "帮助"]
-          : ["LEX Hub", "RiskGuard", "Administration", "Help"],
+          ? ["交易中心", "风控中心", "平台管理", "全局设置", "帮助"]
+          : [
+              "LEX Hub",
+              "RiskGuard",
+              "Administration",
+              "Global settings",
+              "Help",
+            ],
       );
       const heading = await page.locator("main h1").innerText();
       if (language !== "zh" && heading === "引擎状态")

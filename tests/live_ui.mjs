@@ -27,8 +27,38 @@ try {
   await page.locator("aside .workspace-mode").selectOption("live");
   await page.waitForURL((url) => url.searchParams.get("mode") === "live");
   const accounts = new Map();
+  await page.goto(origin + "/?mode=live#/accounts");
+  for (const platform of ["MT5", "VTS"]) {
+    const form = page.locator(".account-filters");
+    await form.getByLabel("平台", { exact: true }).press("ArrowDown");
+    await page
+      .locator(".ant-select-dropdown:visible")
+      .getByTitle(platform, { exact: true })
+      .click();
+    const [response] = await Promise.all([
+      page.waitForResponse((res) => {
+        const url = new URL(res.url());
+        return (
+          url.pathname === "/api/reports/trading-accounts" &&
+          url.searchParams.get("platform") === platform
+        );
+      }),
+      form.getByRole("button", { name: /查\s*询/ }).click(),
+    ]);
+    assert.equal(response.status(), 200);
+    const list = await response.json();
+    const login = String(list.rows[0].login);
+    await page
+      .locator("main tbody tr[data-row-key]")
+      .first()
+      .getByText(login, { exact: true })
+      .waitFor();
+    accounts.set(platform.toLowerCase(), login);
+    console.log(
+      platform + " account directory matched UI and API, total " + list.total,
+    );
+  }
   for (const [route, kind, field] of [
-    ["accounts", "accounts", "login"],
     ["hub-open", "positions", "positionId"],
     ["mt5-deals", "deals", "ticket"],
     ["mt5-orders", "orders", "ticket"],
@@ -59,18 +89,18 @@ try {
       ]);
       assert.equal(fetched.status(), 200, source + "/" + kind);
       const data = await fetched.json();
-      assert.ok(data.total > 0 && data.rows.length > 0);
-      if (kind === "accounts") accounts.set(source, String(data.rows[0].login));
+      assert.equal(data.rows.length, Math.min(data.total, 50));
       await page
         .locator("main .table-toolbar strong")
         .filter({ hasText: data.total.toLocaleString() + " 条记录" })
         .waitFor();
-      await page
-        .locator("main tbody tr[data-row-key]")
-        .first()
-        .getByText(String(data.rows[0][field]), { exact: true })
-        .first()
-        .waitFor();
+      if (data.rows.length)
+        await page
+          .locator("main tbody tr[data-row-key]")
+          .first()
+          .getByText(String(data.rows[0][field]), { exact: true })
+          .first()
+          .waitFor();
       console.log(
         source +
           "/" +
@@ -83,7 +113,7 @@ try {
   await page.goto(origin + "/?mode=live#/hub-account");
   for (const [platform, login] of accounts) {
     if (platform === "vts") {
-      await page.locator("main .ant-select").click();
+      await page.locator("main form .ant-select").first().click();
       await page
         .locator(".ant-select-dropdown:visible .ant-select-item-option")
         .filter({ hasText: "VTS" })

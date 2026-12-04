@@ -163,7 +163,9 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
   const activeGroups = navigation
     .map((g) => ({
       ...g,
-      items: g.items.filter(([key]) => areaFor(key) === areaFor(route)),
+      items: g.items.filter(
+        ([key]) => key !== "settings" && areaFor(key) === areaFor(route),
+      ),
     }))
     .filter((g) => g.items.length);
   const menu = (

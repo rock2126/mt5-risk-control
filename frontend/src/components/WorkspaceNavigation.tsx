@@ -3,6 +3,7 @@ import {
   SafetyCertificateOutlined,
   AppstoreOutlined,
   QuestionCircleOutlined,
+  SettingOutlined,
 } from "@ant-design/icons";
 import { t } from "../i18n/locale";
 
@@ -44,14 +45,20 @@ export function WorkspaceNavigation({
   return (
     <nav className="workspace-tabs" aria-label={t("工作区")}>
       {areas.map(({ key, label, icon: Icon }) => {
-        const first = routes.find((routeKey) => areaFor(routeKey) === key);
+        const first = routes.find(
+          (routeKey) => routeKey !== "settings" && areaFor(routeKey) === key,
+        );
         if (!first) return null;
         return (
           <a
             key={key}
             href={"#/" + first}
             aria-current={
-              route !== "support" && areaFor(route) === key ? "page" : undefined
+              route !== "support" &&
+              route !== "settings" &&
+              areaFor(route) === key
+                ? "page"
+                : undefined
             }
           >
             <Icon aria-hidden="true" />
@@ -59,6 +66,15 @@ export function WorkspaceNavigation({
           </a>
         );
       })}
+      {routes.includes("settings") && (
+        <a
+          href="#/settings"
+          aria-current={route === "settings" ? "page" : undefined}
+        >
+          <SettingOutlined aria-hidden="true" />
+          {t("全局设置")}
+        </a>
+      )}
       <a
         href="#/support"
         aria-current={route === "support" ? "page" : undefined}
