@@ -1,3 +1,4 @@
+import { verifySymbolCategories } from "./symbol_categories_ui.mjs";
 import { verifyDirectories } from "./directories_ui.mjs";
 import { verifyAlertDetails } from "./alert_details_ui.mjs";
 import assert from "node:assert/strict";
@@ -113,6 +114,12 @@ try {
       document.querySelectorAll(".alert-results tr[data-row-key]").length > 1,
   );
   await capture(page, "alerts-dark");
+  await verifySymbolCategories(
+    page,
+    origin,
+    capture,
+    process.argv.includes("--test-alert-decisions"),
+  );
   await verifyDirectories(page, origin, capture);
   await verifyAlertDetails(
     page,

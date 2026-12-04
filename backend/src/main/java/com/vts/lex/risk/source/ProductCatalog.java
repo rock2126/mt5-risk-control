@@ -15,18 +15,21 @@ public class ProductCatalog {
   private final Mt5SnapshotDatabase mt5;
   private final Mt5SymbolDirectory paths;
   private final VtsTradingDatabase vts;
+  private final VtsSymbolDirectory vtsSymbols;
 
   public ProductCatalog(
       DataMode mode,
       JdbcTemplate jdbc,
       Mt5SnapshotDatabase mt5,
       Mt5SymbolDirectory paths,
-      VtsTradingDatabase vts) {
+      VtsTradingDatabase vts,
+      VtsSymbolDirectory vtsSymbols) {
     this.mode = mode;
     this.jdbc = jdbc;
     this.mt5 = mt5;
     this.paths = paths;
     this.vts = vts;
+    this.vtsSymbols = vtsSymbols;
   }
 
   public record Product(
@@ -84,43 +87,7 @@ FROM report_row WHERE dataset='products' AND section_name=? ORDER BY id
                     .toList();
               }));
     if (source == 102 && vts.configured())
-      return new Catalog(
-          "catalog",
-          vts.read(
-              conn -> {
-                var groups = new HashMap<String, Map<String, Object>>();
-                for (var group :
-                    TradingDatabase.rows(
-                        conn, "SELECT id,parent_id parent,group_name name FROM trade_symbol_group"))
-                  groups.put(group.get("id").toString(), group);
-                return TradingDatabase.rows(
-                        conn,
-                        """
-SELECT s.symbol,s.symbol_group_id groupId,s.symbol_decimal digits,c.contract_size contractSize,c.profit_currency currencyProfit
-FROM trade_symbols s LEFT JOIN trade_symbol_conf c ON c.id=s.symbol_conf_id
-WHERE s.is_deleted=0 ORDER BY s.symbol
-""")
-                    .stream()
-                    .map(
-                        row -> {
-                          var parts = new ArrayDeque<String>();
-                          var seen = new HashSet<String>();
-                          String id = Objects.toString(row.get("groupId"), "");
-                          while (groups.containsKey(id) && seen.add(id)) {
-                            var group = groups.get(id);
-                            if (group.get("name") != null)
-                              parts.addFirst(group.get("name").toString());
-                            id = Objects.toString(group.get("parent"), "");
-                          }
-                          String category = String.join("\\", parts);
-                          String symbol = (String) row.get("symbol");
-                          return product(
-                              row,
-                              category.isEmpty() ? symbol : category + "\\" + symbol,
-                              category);
-                        })
-                    .toList();
-              }));
+      return new Catalog("catalog", vts.read(vtsSymbols::read));
     // API sources can publish symbol metadata on their normal trading events. Only observed
     // symbols are listed until the source supplies its own full instrument catalog.
     return new Catalog(

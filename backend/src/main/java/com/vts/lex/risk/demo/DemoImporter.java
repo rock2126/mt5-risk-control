@@ -86,6 +86,37 @@ VALUES(?,?,?,?,?,?,?,?)
     markAlertFieldsImported(hash);
   }
 
+  /**
+   * Bootstrap the Live mappings once. Later edits and intentionally empty workspaces are
+   * authoritative.
+   */
+  @Transactional
+  public void seedLiveSymbolCategories() {
+    String marker = "live-symbol-categories";
+    if (!lockImport(marker).isEmpty()) return;
+    boolean configured =
+        Boolean.TRUE.equals(
+            jdbc.queryForObject(
+                """
+SELECT EXISTS(SELECT 1 FROM risk_setting WHERE data_mode='LIVE' AND kind='category')
+    OR EXISTS(SELECT 1 FROM risk_audit WHERE data_mode='LIVE'
+        AND action IN ('category.create','category.update','category.delete'))
+""",
+                Boolean.class));
+    if (!configured) {
+      jdbc.update(
+          """
+INSERT INTO risk_setting(kind,config,data_mode,changed_at)
+SELECT 'category',JSON_OBJECT('pattern',config->>'$.pattern','category',config->>'$.category',
+       'priority',CAST(config->>'$.priority' AS SIGNED)), 'LIVE',UTC_TIMESTAMP(6)
+FROM risk_setting WHERE data_mode='DEMO' AND kind='category' ORDER BY id
+""");
+    }
+    jdbc.update(
+        "UPDATE demo_import SET sha256=SHA2('v1',256),imported_at=UTC_TIMESTAMP() WHERE dataset=?",
+        marker);
+  }
+
   private void markAlertFieldsImported(String hash) {
     jdbc.update("UPDATE demo_import SET sha256=? WHERE dataset='alert-display'", hash);
   }

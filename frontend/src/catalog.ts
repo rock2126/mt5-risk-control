@@ -49,19 +49,19 @@ export const groups = [
     items: [
       ["sources", t("实时数据源")],
       ["engine", t("引擎状态")],
-      ["profile", t("个人资料")],
-      ["support", t("使用帮助")],
-      ["audit", t("操作审计")],
       ["users", t("用户管理")],
       ["roles", t("角色权限")],
       ["company", t("公司管理")],
       ["email", t("邮件服务")],
+      ["audit", t("操作审计")],
       ["settings", t("全局设置")],
     ],
   },
 ];
 export const titles: Record<string, string> = {
   ...Object.fromEntries(groups.flatMap((g) => g.items)),
+  profile: t("个人资料"),
+  support: t("使用帮助"),
   "group-profiles": t("账户组筛选方案"),
 };
 export const queues: Record<string, string> = {

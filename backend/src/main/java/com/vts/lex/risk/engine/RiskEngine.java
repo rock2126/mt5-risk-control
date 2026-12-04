@@ -3,7 +3,9 @@ package com.vts.lex.risk.engine;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vts.lex.risk.JsonValues;
+import com.vts.lex.risk.SymbolCategories;
 import com.vts.lex.risk.source.Mt5SymbolDirectory;
+import com.vts.lex.risk.source.VtsSymbolDirectory;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.sql.Timestamp;
@@ -30,11 +32,20 @@ public class RiskEngine {
   private final ObjectMapper mapper;
   private final JsonValues json;
   private final Mt5SymbolDirectory symbols;
+  private final SymbolCategories categories;
+  private final VtsSymbolDirectory vtsSymbols;
 
   public RiskEngine(
-      JdbcTemplate jdbc, ObjectMapper mapper, JsonValues json, Mt5SymbolDirectory symbols) {
+      JdbcTemplate jdbc,
+      ObjectMapper mapper,
+      JsonValues json,
+      Mt5SymbolDirectory symbols,
+      SymbolCategories categories,
+      VtsSymbolDirectory vtsSymbols) {
     this.jdbc = jdbc;
     this.symbols = symbols;
+    this.categories = categories;
+    this.vtsSymbols = vtsSymbols;
     this.mapper = mapper;
     this.json = json;
   }
@@ -119,6 +130,16 @@ ON DUPLICATE KEY UPDATE sequence_no=VALUES(sequence_no)
     var ordered = new ArrayList<>(inputs);
     ordered.sort(Comparator.comparing(n -> Instant.parse(n.required("timeUtc").asText())));
     var rules = rules(source);
+    var mappings =
+        !baseline
+                && rules.stream()
+                    .anyMatch(
+                        r ->
+                            r.type() == 3
+                                && "category"
+                                    .equals(r.data().path("params").path("aggregation").asText()))
+            ? categories.forSource(source)
+            : List.<SymbolCategories.Mapping>of();
     int accepted = 0, duplicates = 0, alerts = 0;
     Timestamp watermark =
         jdbc.queryForObject(
@@ -165,7 +186,8 @@ VALUES(?,?,?,?,?,?,?,?)
                 fromAdapter
                     ? rules.stream().filter(r -> EVENT_TYPES.contains(r.type())).toList()
                     : rules,
-                event);
+                event,
+                mappings);
     }
     return new Result(accepted, duplicates, alerts);
   }
@@ -190,7 +212,7 @@ AND (NOT EXISTS(SELECT 1 FROM mt5_history_cursor) OR EXISTS(SELECT 1 FROM mt5_hi
                 Boolean.class))) {
       activeRules = activeRules.stream().filter(r -> historyKinds(r.type()).isEmpty()).toList();
     }
-    evaluate(source, activeRules, MarketEvent.from(marker));
+    evaluate(source, activeRules, MarketEvent.from(marker), List.of());
   }
 
   /**
@@ -364,7 +386,8 @@ VALUES(?,?,?,'account',?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)
         row.toString());
   }
 
-  private int evaluate(long source, List<Config> rules, MarketEvent event) {
+  private int evaluate(
+      long source, List<Config> rules, MarketEvent event, List<SymbolCategories.Mapping> mappings) {
     List<Config> due = new ArrayList<>();
     for (var rule : rules) {
       if (EVENT_TYPES.contains(rule.type())) {
@@ -378,8 +401,8 @@ VALUES(?,?,?,'account',?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)
             "SELECT payload FROM engine_inventory WHERE source_id=?",
             (rs, i) -> MarketEvent.from((ObjectNode) json.parse(rs.getString(1))),
             source);
-    if (source == 103) {
-      var paths = symbols.paths();
+    if (source == 103 || source == 102) {
+      var paths = source == 103 ? symbols.paths() : vtsSymbols.paths();
       for (var row : history) applySymbolPath(row, paths);
       for (var row : inventory) applySymbolPath(row, paths);
       applySymbolPath(event, paths);
@@ -389,7 +412,7 @@ VALUES(?,?,?,'account',?,?,?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)
       var window = new RuleWindow(rule.data(), history, inventory, event);
       var hits =
           EVENT_TYPES.contains(rule.type())
-              ? TradeRules.evaluate(rule.type(), window)
+              ? TradeRules.evaluate(rule.type(), window, mappings)
               : PORTFOLIO_TYPES.contains(rule.type())
                   ? PortfolioRules.evaluate(rule.type(), window)
                   : CROSS_TYPES.contains(rule.type())

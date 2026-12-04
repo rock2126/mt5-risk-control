@@ -35,6 +35,7 @@ public record Bootstrap(
     if (fixture != null && !fixture.isBlank()) {
       Path seed = Path.of(fixture);
       importer.load(seed);
+      importer.seedLiveSymbolCategories();
       importer.seedLiquidityAccounts();
       Path scopes = seed.resolveSibling("demo-scopes.ndjson.gz");
       if (java.nio.file.Files.isRegularFile(scopes)) importer.refreshScopes(scopes);

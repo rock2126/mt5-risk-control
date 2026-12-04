@@ -107,6 +107,34 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.getByLabel("密码", { exact: true }).fill(password);
     await page.getByRole("button", { name: "登录", exact: true }).click();
     await page.locator("main .console-dashboard").waitFor();
+    const account = page.getByRole("button", { name: "admin", exact: true });
+    await account.click();
+    const accountMenu = page.locator(".ant-dropdown:visible").getByRole("menu");
+    assert.deepEqual(
+      await accountMenu.getByRole("menuitem").allTextContents(),
+      ["个人资料"],
+    );
+    await accountMenu
+      .getByRole("menuitem", { name: "个人资料", exact: true })
+      .click();
+    await page
+      .getByRole("heading", { name: "个人资料", exact: true })
+      .waitFor();
+    assert.equal(
+      await page
+        .locator("aside")
+        .getByRole("menuitem", { name: "个人资料" })
+        .count(),
+      0,
+    );
+    await page
+      .locator("main")
+      .getByRole("button", { name: "修改密码", exact: true })
+      .click();
+    const passwordDialog = page.getByRole("dialog", { name: "修改密码" });
+    await passwordDialog.getByLabel("当前密码").waitFor();
+    await passwordDialog.locator(".ant-modal-close").click();
+    await passwordDialog.waitFor({ state: "hidden" });
     const routes = JSON.parse(
       fs.readFileSync(
         new URL("./fixtures/prototype-routes.json", import.meta.url),
@@ -185,7 +213,23 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.getByRole("dialog").locator(".ant-modal-close").click();
     await page.goto(base + "?mode=demo#/dashboard");
     const tabs = page.locator("header .workspace-tabs");
+    const help = tabs.getByRole("link", { name: "使用帮助", exact: true });
+    await help.click();
+    await page
+      .getByRole("heading", { name: "使用帮助", exact: true })
+      .waitFor();
+    assert.equal(
+      await tabs.locator('[aria-current="page"]').innerText(),
+      "使用帮助",
+    );
     await tabs.getByRole("link", { name: "平台管理", exact: true }).click();
+    assert.equal(
+      await page
+        .locator("aside")
+        .getByRole("menuitem", { name: "使用帮助" })
+        .count(),
+      0,
+    );
     await page.getByRole("menuitem", { name: "用户管理", exact: true }).click();
     await page.getByRole("heading", { name: "用户管理" }).waitFor();
     await page.getByRole("button", { name: "新增用户" }).click();
@@ -269,6 +313,11 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
         const menu = page.locator("aside .ant-menu-item");
         await menu.first().waitFor();
         const routes = await menu.allTextContents();
+        if (area === "平台管理") {
+          const mail = routes.indexOf("邮件服务");
+          assert.ok(mail >= 0);
+          assert.equal(routes[mail + 1], "操作审计");
+        }
         assert.ok(!routes.includes("账户组筛选方案"), mode + " sidebar");
         for (const label of routes) {
           await page
@@ -294,11 +343,11 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.getByRole("tab", { name: "查询快照与下钻" }).click();
     await page.getByText("交易统计", { exact: true }).first().waitFor();
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.getByRole("button", { name: "菜单", exact: true }).click();
+    await help.click();
     await page
-      .locator(".mobile-drawer")
-      .getByRole("link", { name: "平台管理", exact: true })
-      .click();
+      .getByRole("heading", { name: "使用帮助", exact: true })
+      .waitFor();
+    await tabs.getByRole("link", { name: "平台管理", exact: true }).click();
     await page.getByRole("button", { name: "菜单", exact: true }).click();
     await page
       .locator(".mobile-drawer")
@@ -341,8 +390,8 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
       assert.deepEqual(
         await tabs.getByRole("link").allTextContents(),
         language === "zh"
-          ? ["交易中心", "风控中心", "平台管理"]
-          : ["LEX Hub", "RiskGuard", "Administration"],
+          ? ["交易中心", "风控中心", "平台管理", "使用帮助"]
+          : ["LEX Hub", "RiskGuard", "Administration", "Help"],
       );
       const heading = await page.locator("main h1").innerText();
       if (language !== "zh" && heading === "引擎状态")

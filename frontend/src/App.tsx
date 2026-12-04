@@ -23,11 +23,17 @@ import {
   Button,
   ConfigProvider,
   Drawer,
+  Dropdown,
   Menu,
   Spin,
   theme,
 } from "antd";
-import { LogoutOutlined, MenuOutlined } from "@ant-design/icons";
+import {
+  DownOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import WorkspaceClock from "./components/WorkspaceClock";
 import { WorkspaceNavigation, areaFor } from "./components/WorkspaceNavigation";
 import LanguageSelect from "./components/LanguageSelect";
@@ -44,6 +50,7 @@ import Dashboard from "./pages/Dashboard";
 import Rules from "./pages/Rules";
 import Alerts from "./pages/Alerts";
 import Settings from "./pages/Settings";
+import SymbolCategories from "./pages/SymbolCategories";
 import Sources from "./pages/Sources";
 import AlertNotifications from "./components/AlertNotifications";
 import Audit from "./pages/Audit";
@@ -62,7 +69,6 @@ const sharedLiveRoutes = new Set([
   "sources",
   "rules",
   "alerts",
-  "profile",
   "category",
   "audit",
   "dashboard",
@@ -70,7 +76,6 @@ const sharedLiveRoutes = new Set([
   "liquidity",
   "engine",
   "group-profiles",
-  "support",
   "users",
   "roles",
   "company",
@@ -134,11 +139,12 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
     const routes = navigationFor(target).flatMap((g) =>
       g.items.map(([key]) => key),
     );
-    const destination = routes.includes(route)
-      ? route
-      : (routes.find((key) => areaFor(key) === areaFor(route)) ??
-        routes[0] ??
-        "profile");
+    const destination =
+      route === "profile" || route === "support" || routes.includes(route)
+        ? route
+        : (routes.find((key) => areaFor(key) === areaFor(route)) ??
+          routes[0] ??
+          "profile");
     // Alert and report filters can refer to an identity specific to the previous database.
     changeMode(
       target,
@@ -162,7 +168,7 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
   const menu = (
     <>
       <div className="brand">
-        <Brand />
+        <Brand sidebar />
       </div>
       <div className="sidebar-navigation">
         {activeGroups.map((group) => {
@@ -298,8 +304,14 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
       case "sources":
         page = <Sources editable={session.editable} />;
         break;
-      case "group-profiles":
       case "category":
+        page = (
+          <SymbolCategories
+            editable={session.permissions.includes("SETTING_WRITE")}
+          />
+        );
+        break;
+      case "group-profiles":
         page = (
           <Settings
             key={route}
@@ -396,20 +408,17 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
         onClose={() => setMenuOpen(false)}
         width={248}
       >
-        {tabs}
         {menu}
       </Drawer>
       <div className="body">
         <header>
-          <div>
-            <Button
-              className="mobile-menu"
-              aria-label={t("菜单")}
-              icon={<MenuOutlined />}
-              onClick={() => setMenuOpen(true)}
-            />
-            {tabs}
-          </div>
+          <Button
+            className="mobile-menu"
+            aria-label={t("菜单")}
+            icon={<MenuOutlined />}
+            onClick={() => setMenuOpen(true)}
+          />
+          {tabs}
           <div className="header-actions">
             {session.permissions.includes("ALERT_READ") && (
               <AlertNotifications />
@@ -436,13 +445,27 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
               </select>
             </span>
             <LanguageSelect />
-            <Button
-              type="text"
-              title={t("修改密码")}
-              onClick={() => setChangingPassword(true)}
+            <Dropdown
+              trigger={["click"]}
+              placement="bottomRight"
+              menu={{
+                items: [
+                  {
+                    key: "profile",
+                    label: t("个人资料"),
+                    icon: <UserOutlined aria-hidden="true" />,
+                  },
+                ],
+                onClick: () => {
+                  location.hash = "/profile";
+                },
+              }}
             >
-              {session.name}
-            </Button>{" "}
+              <Button type="text" aria-haspopup="menu" title={session.name}>
+                <span className="account-name">{session.name}</span>
+                <DownOutlined aria-hidden="true" />
+              </Button>
+            </Dropdown>
             <Button
               type="text"
               aria-label={t("退出")}

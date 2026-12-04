@@ -92,6 +92,7 @@ def run():
             raise RuntimeError("Demo seed did not become ready within 180 seconds")
         for filename in ("http_smoke.py", "auth_smoke.py", "company_access_smoke.py"):
             execute([sys.executable, "tests/" + filename, base])
+        execute([sys.executable, "tests/symbol_categories_smoke.py", base, project])
         if not portable:
             execute([sys.executable, "tests/report_parity.py", base])
         execute(

@@ -15,8 +15,14 @@ public class VtsTradingReader {
   private final Environment env;
   private final ObjectMapper mapper;
   private final VtsTradingDatabase database;
+  private final VtsSymbolDirectory symbols;
 
-  public VtsTradingReader(Environment env, ObjectMapper mapper, VtsTradingDatabase database) {
+  public VtsTradingReader(
+      Environment env,
+      ObjectMapper mapper,
+      VtsTradingDatabase database,
+      VtsSymbolDirectory symbols) {
+    this.symbols = symbols;
     this.env = env;
     this.database = database;
     this.mapper = mapper;
@@ -31,6 +37,7 @@ public class VtsTradingReader {
     if (!configured()) return null;
     return database.read(
         conn -> {
+          symbols.refresh(conn);
           var accounts = new HashMap<String, ObjectNode>();
           query(
               conn,

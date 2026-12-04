@@ -13,7 +13,7 @@ public class Mt5SnapshotDatabase extends TradingDatabase {
         "mt5-snapshot",
         "mt5-snapshot",
         "mt5-snapshot-reader",
-        "MT5 SQL 快照",
+        "MT5 快照",
         env.getProperty("risk.runtime.mt5-server-zone"));
   }
 

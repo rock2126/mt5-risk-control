@@ -28,7 +28,7 @@ public class EventController {
     mode.requireSource(source);
     if (source == 103)
       throw new ResponseStatusException(
-          HttpStatus.METHOD_NOT_ALLOWED, "MT5 SQL events are collected from the snapshot");
+          HttpStatus.METHOD_NOT_ALLOWED, "MT5 events are collected from the snapshot");
     try {
       var result = engine.ingest(source, events);
       if (result.accepted() > 0) {

@@ -30,7 +30,8 @@ class PrototypeRuleTest {
                         MarketEvent.from((ObjectNode) input.get("event")));
                 var hits =
                     switch (type) {
-                      case 1, 2, 3, 4, 8, 9, 10, 11, 19 -> TradeRules.evaluate(type, w);
+                      case 1, 2, 3, 4, 8, 9, 10, 11, 19 ->
+                          TradeRules.evaluate(type, w, java.util.List.of());
                       case 5, 6, 7, 12, 13, 20, 21, 23 -> PortfolioRules.evaluate(type, w);
                       case 22, 66, 69, 77, 79 -> CrossAccountRules.evaluate(type, w);
                       default -> PerformanceRules.evaluate(type, w);

@@ -2,10 +2,11 @@ package com.vts.lex.risk.engine;
 
 import static com.vts.lex.risk.engine.RuleWindow.*;
 
+import com.vts.lex.risk.SymbolCategories;
 import java.util.*;
 
 final class TradeRules {
-  static List<Hit> evaluate(int type, RuleWindow w) {
+  static List<Hit> evaluate(int type, RuleWindow w, List<SymbolCategories.Mapping> mappings) {
     MarketEvent e = w.event();
     if (!RuleScope.matches(w.config(), e, false)) return List.of();
     List<Hit> out = new ArrayList<>();
@@ -35,7 +36,7 @@ final class TradeRules {
       case 3 -> {
         if (!(e.open() || e.kind().equals("pending") && w.flag("countPendingOrders"))) break;
         boolean category = w.option("aggregation").equals("category");
-        String unit = category ? e.category() : e.symbol();
+        String unit = category ? categoryOf(e, mappings) : e.symbol();
         if (unit.isEmpty()) break;
         var trades =
             select(
@@ -44,7 +45,7 @@ final class TradeRules {
                     r.login().equals(e.login())
                         && (r.open() || r.kind().equals("pending") && w.flag("countPendingOrders"))
                         && r.sign() == e.sign()
-                        && unit.equals(category ? r.category() : r.symbol()));
+                        && unit.equals(category ? categoryOf(r, mappings) : r.symbol()));
         double lots = sum(trades, MarketEvent::lots);
         if (trades.size() >= w.threshold("minOrderCount")
             && lots >= w.threshold("totalLotsThreshold"))
@@ -206,5 +207,11 @@ final class TradeRules {
       previous = row;
     }
     if (chain >= w.threshold("minEntries")) hit(out, dimension, chain, e, "连续递增加仓");
+  }
+
+  private static String categoryOf(MarketEvent event, List<SymbolCategories.Mapping> mappings) {
+    return SymbolCategories.match(mappings, event.symbol())
+        .map(SymbolCategories.Mapping::category)
+        .orElseGet(event::category);
   }
 }

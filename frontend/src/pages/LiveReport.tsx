@@ -137,7 +137,7 @@ export default function LiveReport({
             aria-label={t("交易平台")}
             value={platform}
             options={[
-              { value: "mt5", label: t("MT5 SQL 快照") },
+              { value: "mt5", label: t("MT5 快照") },
               { value: "vts", label: t("VTS 交易库") },
             ]}
             onChange={(p) => {
@@ -147,7 +147,7 @@ export default function LiveReport({
           />
         ) : (
           <Tag color="blue">
-            {t(ledgerOnly ? "VTS 交易库" : "MT5 SQL 快照")}
+            {t(ledgerOnly ? "VTS 交易库" : "MT5 快照")}
           </Tag>
         )}
       </div>

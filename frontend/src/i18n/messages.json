@@ -1,4 +1,5 @@
 {
+  "风控控制台": "Risk Console",
   "账户快照": "Account snapshot",
   " 仓": " book",
   " 副本": " copy",
@@ -27,7 +28,7 @@
   "LP 账户": "LP accounts",
   "LP 资金": "LP balances",
   "MT5 / VTS 风控工作台": "MT5 / VTS risk console",
-  "MT5 SQL 快照": "MT5 SQL snapshot",
+  "MT5 快照": "MT5 snapshot",
   "MT5/VTS 风控系统": "MT5/VTS Risk Alert System",
   "NOP 阈值": "NOP Threshold",
   "NOP 限额": "NOP Limit",
@@ -299,7 +300,7 @@
   "品种": "Symbol",
   "品种净名义金额（USD）": "Net notional by symbol (USD)",
   "品种净敞口（USD）": "Net exposure by symbol (USD)",
-  "品种分类": "Security (class)",
+  "品种分类": "Symbol Categories",
   "品种匹配模式": "Symbol Pattern",
   "品种平仓盈亏（公司口径，USD）": "Closed P&L by symbol (company, USD)",
   "品种平仓盈亏（公司）": "Closed P&L by symbol (company)",
@@ -1138,5 +1139,15 @@
   "路径": "Path",
   "小数位数": "Digits",
   "合约规模": "Contract size",
-  "此来源显示已收到交易事件的品种。": "This source lists symbols observed in its trading events."
+  "此来源显示已收到交易事件的品种。": "This source lists symbols observed in its trading events.",
+  "新增映射": "Add Mapping",
+  "编辑映射": "Edit Mapping",
+  "删除映射": "Delete Mapping",
+  "查看哪条映射会匹配此品种名称": "Which row would win for this symbol name",
+  "删除后，引擎会重新匹配其余映射；无匹配时按品种路径归类。": "After deletion the engine checks the remaining mappings, then falls back to the symbol path.",
+  "未命中映射，引擎将按品种路径归类。": "has no matching mapping. The engine falls back to the symbol path.",
+  "按品种名称匹配，忽略大小写。例如 XAU* 匹配前缀，*.b 匹配后缀。": "Match symbol names, ignoring case. XAU* matches a prefix and *.b matches a suffix.",
+  "引擎按此分类汇总订单，保存时统一转为大写。": "Orders are grouped into this category. Names are stored in uppercase.",
+  "数字越小越先匹配。优先级相同时，ID 较小的映射生效。": "Lower priorities are checked first. The lower ID wins a tie.",
+  "测试": "Test"
 }

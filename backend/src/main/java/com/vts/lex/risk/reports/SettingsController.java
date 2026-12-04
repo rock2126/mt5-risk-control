@@ -21,17 +21,24 @@ public class SettingsController {
   private final JdbcTemplate jdbc;
   private final JsonValues json;
   private final AuditLog audit;
+  private final SymbolCategories categories;
 
   public SettingsController(
-      com.vts.lex.risk.DataMode mode, JdbcTemplate jdbc, JsonValues json, AuditLog audit) {
+      com.vts.lex.risk.DataMode mode,
+      JdbcTemplate jdbc,
+      JsonValues json,
+      AuditLog audit,
+      SymbolCategories categories) {
     this.mode = mode;
     this.jdbc = jdbc;
     this.json = json;
     this.audit = audit;
+    this.categories = categories;
   }
 
   @GetMapping
-  public List<ObjectNode> list(@PathVariable String kind) {
+  public List<?> list(@PathVariable String kind) {
+    if ("category".equals(kind)) return categories.forMode(mode.name());
     return jdbc.query(
         "SELECT id,revision,config FROM risk_setting WHERE kind=? AND data_mode=? ORDER BY id",
         (rs, i) -> {
@@ -42,20 +49,25 @@ public class SettingsController {
         mode.name());
   }
 
-  public record CategoryMatch(String symbol, String category, Long mappingId) {}
+  public record CategoryMatch(
+      String symbol,
+      String category,
+      Long mappingId,
+      String pattern,
+      Integer priority,
+      int considered) {}
 
   @GetMapping("/resolve")
   public CategoryMatch resolve(@PathVariable String kind, @RequestParam String symbol) {
     if (!kind.equals("category") || symbol.isBlank() || symbol.length() > 128) throw invalid();
-    return list(kind).stream()
-        .filter(mapping -> SymbolMask.matches(symbol.strip(), mapping.path("pattern").asText()))
-        .min(
-            Comparator.<ObjectNode>comparingInt(row -> row.path("priority").asInt())
-                .thenComparingLong(row -> row.path("id").asLong()))
+    String name = symbol.strip();
+    var mappings = categories.forMode(mode.name());
+    return SymbolCategories.match(mappings, name)
         .map(
             row ->
-                new CategoryMatch(symbol, row.path("category").asText(), row.path("id").asLong()))
-        .orElse(new CategoryMatch(symbol, null, null));
+                new CategoryMatch(
+                    name, row.category(), row.id(), row.pattern(), row.priority(), mappings.size()))
+        .orElse(new CategoryMatch(name, null, null, null, null, mappings.size()));
   }
 
   @PostMapping
@@ -67,7 +79,8 @@ public class SettingsController {
         con -> {
           var ps =
               con.prepareStatement(
-                  "INSERT INTO risk_setting(kind,config,data_mode) VALUES(?,?,?)",
+                  "INSERT INTO risk_setting(kind,config,data_mode,changed_at)"
+                      + " VALUES(?,?,?,UTC_TIMESTAMP(6))",
                   Statement.RETURN_GENERATED_KEYS);
           ps.setString(1, kind);
           ps.setString(2, input.toString());
@@ -90,8 +103,8 @@ public class SettingsController {
     validate(kind, input);
     RuleController.checkRevision(
         jdbc.update(
-            "UPDATE risk_setting SET config=?,revision=revision+1 WHERE id=? AND kind=? AND"
-                + " revision=? AND data_mode=?",
+            "UPDATE risk_setting SET config=?,revision=revision+1,changed_at=UTC_TIMESTAMP(6) WHERE"
+                + " id=? AND kind=? AND revision=? AND data_mode=?",
             input.toString(),
             id,
             kind,
@@ -122,7 +135,15 @@ public class SettingsController {
       config.retain("category", "pattern", "priority");
       if (text(config, "category")
           && text(config, "pattern")
-          && config.path("priority").isIntegralNumber()) return;
+          && config.path("priority").isIntegralNumber()
+          && config.path("priority").canConvertToInt()) {
+        int priority = config.get("priority").intValue();
+        String category = config.get("category").asText().strip().toUpperCase(Locale.ROOT);
+        if (priority < 0 || priority > 100000 || category.length() > 64) throw invalid();
+        config.put("category", category);
+        config.put("pattern", config.get("pattern").asText().strip());
+        return;
+      }
     } else if ("profile".equals(kind)) {
       config.retain("name", "groups");
       var groups = config.path("groups");

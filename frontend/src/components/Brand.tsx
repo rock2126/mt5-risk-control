@@ -1,21 +1,32 @@
-import { language } from "../i18n/locale";
+import { language, t } from "../i18n/locale";
 import "./brand.css";
 
-export default function Brand() {
+export default function Brand({ sidebar = false }: { sidebar?: boolean }) {
+  const name = t("风控控制台");
   return (
     <div
       className="lex-brand"
       role="img"
       aria-label={
-        language === "zh" ? "LEX Risk Console · 风控控制台" : "LEX Risk Console"
+        sidebar
+          ? name
+          : language === "zh"
+            ? "LEX Risk Console · 风控控制台"
+            : "LEX Risk Console"
       }
     >
       <img src="/brand/lex-mark.svg" alt="" />
       <span className="lex-brand-copy">
-        <strong>
-          LEX <span>Risk Console</span>
-        </strong>
-        {language === "zh" && <small>风控控制台</small>}
+        {sidebar ? (
+          <strong>{name}</strong>
+        ) : (
+          <>
+            <strong>
+              LEX <span>Risk Console</span>
+            </strong>
+            {language === "zh" && <small>{name}</small>}
+          </>
+        )}
       </span>
     </div>
   );

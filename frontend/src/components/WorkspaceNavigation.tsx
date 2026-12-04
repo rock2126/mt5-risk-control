@@ -44,12 +44,22 @@ export function WorkspaceNavigation({
           <a
             key={area.key}
             href={"#/" + first}
-            aria-current={areaFor(route) === area.key ? "page" : undefined}
+            aria-current={
+              route !== "support" && areaFor(route) === area.key
+                ? "page"
+                : undefined
+            }
           >
             {area.label}
           </a>
         );
       })}
+      <a
+        href="#/support"
+        aria-current={route === "support" ? "page" : undefined}
+      >
+        {t("使用帮助")}
+      </a>
     </nav>
   );
 }

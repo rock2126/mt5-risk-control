@@ -35,7 +35,7 @@
 | 数据 | 读取来源 | 在工作台中的用途 |
 | --- | --- | --- |
 | Demo | 原型快照、规则、告警和报表 | 分页、筛选、明细、CSV、成交重算、规则编辑和事件回放 |
-| Live · MT5 | MT5 SQL 快照库 | 当前账户、持仓、挂单、成交、余额类流水、品种、资产敞口和聚合报表 |
+| Live · MT5 | MT5 快照库 | 当前账户、持仓、挂单、成交、余额类流水、品种、资产敞口和聚合报表 |
 | Live · VTS | VTS 交易 MySQL 和 trade-listener | 账户、持仓、成交、盈亏、全仓及逐仓保证金风险 |
 | 风控状态 | LEX 自有 MySQL | Flyway 迁移、规则版本、告警与证据、审计、采集游标、当前状态和规则计算所需的历史 |
 
@@ -56,7 +56,7 @@
 | 环境变量 | 用途 |
 | --- | --- |
 | `LEX_JDBC_URL`、`LEX_DB_USER`、`LEX_DB_PASSWORD` | 独立风控库的 JDBC 连接。Flyway 及业务写入均使用此连接 |
-| `LEX_MT5_SNAPSHOT_JDBC_URL`、`LEX_MT5_SNAPSHOT_USER`、`LEX_MT5_SNAPSHOT_PASSWORD` | 读取 MT5 SQL 快照，连接应指向包含 `mt5_accounts` 的 schema，数据库账号应具有 SELECT 权限 |
+| `LEX_MT5_SNAPSHOT_JDBC_URL`、`LEX_MT5_SNAPSHOT_USER`、`LEX_MT5_SNAPSHOT_PASSWORD` | 读取 MT5 快照，连接应指向包含 `mt5_accounts` 的 schema，数据库账号应具有 SELECT 权限 |
 | `LEX_MT5_SERVER_ZONE` | MT5 交易服务器时区。采集器用它将原生 DATETIME 转为 UTC，并校验夏令时歧义 |
 | `LEX_VTS_JDBC_URL`、`LEX_VTS_DB_USER`、`LEX_VTS_DB_PASSWORD` | 只读连接 VTS 交易库，应设置与源端一致的连接时区 |
 | `LEX_VTS_URL`、`LEX_VTS_TOKEN` | trade-listener 的服务地址和可选凭证 |

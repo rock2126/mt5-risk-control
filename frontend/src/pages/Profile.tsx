@@ -71,7 +71,7 @@ export default function Profile({
               label={t("显示名称")}
               rules={[{ max: 120 }]}
             >
-              <Input style={{ maxWidth: 360 }} />
+              <Input style={{ width: "100%", maxWidth: 200 }} />
             </Form.Item>
             <Space wrap>
               <Form.Item

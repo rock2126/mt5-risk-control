@@ -110,7 +110,14 @@ record MarketEvent(
   }
 
   String category() {
-    if (!text("category").isEmpty()) return text("category");
+    String path = text("symbolPath").replace('/', '\\');
+    int separator = path.indexOf('\\');
+    if (separator > 0) {
+      String folder = path.substring(0, separator);
+      int suffix = folder.indexOf('.');
+      return (suffix > 0 ? folder.substring(0, suffix) : folder).toUpperCase(Locale.ROOT);
+    }
+    if (!text("category").isEmpty()) return text("category").toUpperCase(Locale.ROOT);
     String core = PortfolioRules.core(symbol).toUpperCase(Locale.ROOT);
     if (core.matches("^(XAU|XAG|XPT).*")) return "Metal";
     if (core.matches("^(BTC|ETH|SOL|XRP).*")) return "Crypto";

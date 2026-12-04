@@ -18,14 +18,12 @@ import {
   KeyOutlined,
   MailOutlined,
   ProfileOutlined,
-  QuestionCircleOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
   SlidersOutlined,
   SwapOutlined,
   TeamOutlined,
   UnorderedListOutlined,
-  UserOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
 
@@ -57,8 +55,6 @@ const icons = {
   "group-profiles": TeamOutlined,
   sources: DatabaseOutlined,
   engine: ClusterOutlined,
-  profile: UserOutlined,
-  support: QuestionCircleOutlined,
   audit: AuditOutlined,
   users: TeamOutlined,
   roles: KeyOutlined,
