@@ -55,9 +55,17 @@ public class PositionSummary {
   public List<Map<String, Object>> breakdown(
       @PathVariable String dataset,
       @RequestParam(defaultValue = "symbol") String dimension,
+      @RequestParam(required = false) String drillSymbol,
       @ModelAttribute ReportFilter filter) {
     var params = new HashMap<String, Object>();
     String from = table(dataset, filter, params);
+    if ("account".equals(dimension) && "hub-open".equals(dataset)) {
+      if (drillSymbol == null || drillSymbol.isBlank())
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Account breakdown requires a symbol");
+      params.put("drillSymbol", drillSymbol);
+      return jdbc.queryForList(byAccountSql(from + " AND t.symbol=:drillSymbol"), params);
+    }
     String key =
         switch (dimension) {
           case "symbol" -> "symbol";
@@ -94,18 +102,8 @@ public class PositionSummary {
     if (!dataset.equals("hub-open")) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     var args = new HashMap<String, Object>();
     String table = table(dataset, filter, args);
-    String sql =
-        """
-SELECT t.symbol,t.server_name AS server,t.account_login AS login,t.group_name AS groupName,
-  COUNT(*) AS positions,SUM(IF(t.direction='Buy',t.lots,0)) AS longLots,
-  SUM(IF(t.direction='Sell',t.lots,0)) AS shortLots,SUM(IF(t.direction='Buy',t.lots,-t.lots)) AS netLots,
-  ROUND(SUM(t.gross_usd),2) AS floatingUsd
-"""
-            + table
-            + " GROUP BY t.symbol,t.server_name,t.account_login,t.group_name ORDER BY"
-            + " t.symbol,t.server_name,t.account_login,t.group_name";
     jdbc.query(
-        sql,
+        byAccountSql(table),
         args,
         (ResultSetExtractor<Void>)
             rs -> {
@@ -116,5 +114,17 @@ SELECT t.symbol,t.server_name AS server,t.account_login AS login,t.group_name AS
               }
               return null;
             });
+  }
+
+  private static String byAccountSql(String table) {
+    return """
+SELECT t.symbol,t.server_name AS server,t.account_login AS login,t.group_name AS groupName,
+  COUNT(*) AS positions,SUM(IF(t.direction='Buy',t.lots,0)) AS longLots,
+  SUM(IF(t.direction='Sell',t.lots,0)) AS shortLots,SUM(IF(t.direction='Buy',t.lots,-t.lots)) AS netLots,
+  ROUND(SUM(t.gross_usd),2) AS floatingUsd
+"""
+        + table
+        + " GROUP BY t.symbol,t.server_name,t.account_login,t.group_name ORDER BY"
+        + " t.symbol,t.server_name,t.account_login,t.group_name";
   }
 }

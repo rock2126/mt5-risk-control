@@ -13,7 +13,7 @@ import { apiUrl } from "../api/mode";
 import { useState } from "react";
 import { useResource } from "../api/client";
 import type { Page, Row } from "../api/types";
-import { Failure, ResultTable } from "../components/Results";
+import { accountPage, Failure, ResultTable } from "../components/Results";
 import { titles } from "../catalog";
 
 export const liveReports: Record<
@@ -146,9 +146,7 @@ export default function LiveReport({
             }}
           />
         ) : (
-          <Tag color="blue">
-            {t(ledgerOnly ? "VTS 交易库" : "MT5 快照")}
-          </Tag>
+          <Tag color="blue">{t(ledgerOnly ? "VTS 交易库" : "MT5 快照")}</Tag>
         )}
       </div>
       <div className="panel">
@@ -235,6 +233,9 @@ export default function LiveReport({
         <Failure error={resource.error} retry={resource.reload} />
         <ResultTable
           key={platform + dataset}
+          cellLink={(key, row) =>
+            key === "login" ? accountPage(row, platform) : undefined
+          }
           preferenceKey={"live:" + platform + ":" + dataset}
           rows={rows}
           fields={Object.keys(rows[0] || {})}

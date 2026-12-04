@@ -239,35 +239,6 @@ h3 {
   }
 }
 
-.risk-indicators {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 10px;
-  margin-bottom: 20px;
-}
-.risk-indicator {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px;
-  background: var(--panel);
-}
-.risk-indicator span,
-.risk-indicator small {
-  color: var(--muted);
-}
-.risk-indicator strong {
-  font-size: 21px;
-  font-variant-numeric: tabular-nums;
-}
-.risk-indicator svg {
-  width: 100%;
-  height: 20px;
-  color: var(--accent);
-}
-
 .column-options {
   display: flex;
   justify-content: flex-end;
@@ -306,16 +277,6 @@ h3 {
   cursor: move;
   touch-action: none;
 }
-.report-layout .risk-indicators {
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-.report-layout .risk-indicator {
-  border: 0;
-  padding: 2px 4px;
-}
-
 .product-browser {
   display: grid;
   grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
@@ -447,10 +408,7 @@ h3 {
 .nav-collapsed .rule-families {display:none;}
 
 .risk-servers {display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);}
-.risk-servers small,.exception-cards small,.exception-cards span{color:var(--muted);}
-.exception-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
-.exception-cards>div{display:flex;flex-direction:column;gap:6px;background:var(--panel);padding:10px;border-radius:6px;}
-.exception-cards strong{font-size:24px;font-variant-numeric:tabular-nums;}
+.risk-servers small { color: var(--muted); }
 
 .rule-with-help { display: inline-flex; align-items: center; gap: 4px; }
 .rule-families nav a { display:flex; align-items:center; justify-content:space-between; gap:6px; }
@@ -483,3 +441,14 @@ h3 {
 @media (pointer: coarse) { .theme-switch { width: 44px; height: 44px; } }
 
 :root[data-theme="light"] header .language-switch, :root[data-theme="light"] .theme-switch { background: #f4f6fa; color: #515c6b; border-color: #e3e8f0; }
+
+.report-row-details {
+  /* Keep wide nested tables within the visible part of a scrollable report. */
+  width: min(100%, var(--report-detail-width, 75vw));
+  padding: 4px 8px;
+}
+.report-layout .grid-stack-item-content { container-type: inline-size; }
+@supports (width: 1cqw) {
+  .report-row-details { --report-detail-width: calc(100cqw - 56px); }
+}
+.report-row-details h3 { margin: 6px 0; font-size: 14px; }

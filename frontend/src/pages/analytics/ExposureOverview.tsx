@@ -231,9 +231,22 @@ export function SymbolOverview({ dataset }: { dataset: AnalyticsDataset }) {
   );
 }
 
-export function CurrencyOverview() {
-  const [scope, setScope] = useState(allScope),
-    [currencies, setCurrencies] = useState<string[]>([]);
+export function CurrencyOverview({ search = "" }: { search?: string }) {
+  const params = new URLSearchParams(search);
+  let initialScope = allScope;
+  try {
+    const parsed = JSON.parse(params.get("scope") ?? "null");
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 3 &&
+      parsed.every((v) => typeof v === "string")
+    )
+      initialScope = JSON.stringify(parsed);
+  } catch {
+    /* Malformed bookmarks use the default scope. */
+  }
+  const [scope, setScope] = useState(initialScope),
+    [currencies, setCurrencies] = useState<string[]>(params.getAll("currency"));
   const query = new URLSearchParams({ scope, size: "200" });
   const data = useResource<Page<Row>>(
     "/reports/hub-currency/currency-scoped?" + query,
@@ -336,6 +349,7 @@ export function CurrencyOverview() {
                   "coverage",
                 ]}
                 loading={data.loading}
+                captions={{ netUsd: t("净敞口（美元）") }}
                 preferenceKey="currency-positions"
               />
             ),

@@ -21,8 +21,14 @@ const sections = [
   { key: "clients", label: t("已实现盈亏") },
 ];
 
-export default function LiveAccount() {
-  const [query, setQuery] = useState<Query>();
+export default function LiveAccount({ search }: { search: string }) {
+  const params = new URLSearchParams(search);
+  const login = params.get("login") ?? "";
+  const platform = params.get("platform") === "vts" ? "vts" : "mt5";
+  const initial: Query | undefined = /^\d{1,20}$/.test(login)
+    ? { platform, login }
+    : undefined;
+  const [query, setQuery] = useState<Query | undefined>(initial);
   const [kind, setKind] = useState("accounts");
   const [quotes, setQuotes] = useState("tick");
   const [page, setPage] = useState(1);
@@ -58,7 +64,7 @@ export default function LiveAccount() {
           form={form}
           layout="inline"
           className="filters"
-          initialValues={{ platform: "mt5" }}
+          initialValues={initial ?? { platform }}
           onFinish={(input: Query) => {
             setQuery(input);
             setPage(1);

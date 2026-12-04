@@ -7,7 +7,7 @@ import { useResource } from "../api/client";
 import type { Section, Page, Row } from "../api/types";
 
 import ReportChart from "./ReportChart";
-import { Failure, ResultTable } from "./Results";
+import { accountPage, Failure, ResultTable } from "./Results";
 const PositionBoard = lazy(() =>
   import("../pages/analytics/PositionBoard").then((m) => ({
     default: m.PositionBoard,
@@ -113,12 +113,15 @@ export default function SectionView({
   section,
   category,
   fixed = {},
+  initialFilters = {},
 }: {
   section: Section;
   category?: string;
   fixed?: Record<string, string>;
+  initialFilters?: Record<string, string>;
 }) {
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] =
+    useState<Record<string, string>>(initialFilters);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(50);
   const [sort, setSort] = useState<{ key: string; order: "asc" | "desc" }>({
@@ -153,6 +156,8 @@ export default function SectionView({
       ),
     );
   }
+  const balanceRows =
+    section.dataset === "hub-balance" && section.name === "rows";
   const fields = [
     "keyword",
     ...Object.keys(keys).filter((key) =>
@@ -170,7 +175,13 @@ export default function SectionView({
   )
     fields.push("book");
   const formView = (
-    <Form form={form} className="filters" layout="inline" onFinish={search}>
+    <Form
+      form={form}
+      initialValues={initialFilters}
+      className="filters"
+      layout="inline"
+      onFinish={search}
+    >
       {fields
         .filter((key) => !(key in fixed))
         .map((key) => (
@@ -213,7 +224,9 @@ export default function SectionView({
       </Button>
       <Button
         onClick={() => {
-          form.resetFields();
+          form.setFieldsValue(
+            Object.fromEntries(fields.map((key) => [key, undefined])),
+          );
           search({});
         }}
       >
@@ -255,7 +268,49 @@ export default function SectionView({
         }}
         preferenceKey={"demo:" + section.dataset + ":" + section.name}
         rows={result.data?.rows || []}
-        fields={section.fields}
+        cellLink={(key, row) =>
+          key === "login" &&
+          section.dataset.startsWith("hub-") &&
+          section.dataset !== "hub-account"
+            ? accountPage(row)
+            : undefined
+        }
+        fields={
+          balanceRows
+            ? [
+                "dealTimeUtc",
+                "server",
+                "login",
+                "dealId",
+                "group",
+                "kind",
+                "ccy",
+                "amount",
+                "amountUsd",
+                "comment",
+              ]
+            : section.fields
+        }
+        formatCell={
+          balanceRows
+            ? (key, value) => {
+                if (key === "kind")
+                  return choices.kind.find(([id]) => id === value)?.[1];
+                if (
+                  (key === "amount" || key === "amountUsd") &&
+                  typeof value === "number"
+                ) {
+                  return value.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                    ...(key === "amountUsd"
+                      ? { style: "currency", currency: "USD" }
+                      : {}),
+                  });
+                }
+              }
+            : undefined
+        }
         loading={result.loading}
       />
       <Pagination

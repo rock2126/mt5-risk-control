@@ -20,14 +20,47 @@ function useCoreSnapshot(section: string, core: string) {
   const id = options.data?.find((o) => o.subject === core)?.id;
   return useResource<Row[]>(id ? "/reports/hub-nop/details/" + id : null);
 }
+function NopDetails({ row }: { row: Row }) {
+  const accounts = useCoreSnapshot("nop-detail", String(row.coreSymbol));
+  return (
+    <div className="report-row-details">
+      <h3>
+        {t("按服务器")} · {String(row.coreSymbol)}
+      </h3>
+      <ResultTable
+        rows={(row.byServer as Row[]) ?? []}
+        fields={["platform", "server", "expectedAUnits", "clientNetUnits"]}
+        loading={false}
+      />
+      <h3>
+        {t("账户明细")} · {String(row.coreSymbol)}
+      </h3>
+      <Failure error={accounts.error} retry={accounts.reload} />
+      <ResultTable
+        rows={accounts.data ?? []}
+        fields={[
+          "server",
+          "login",
+          "name",
+          "group",
+          "currency",
+          "longLots",
+          "shortLots",
+          "netLots",
+          "floatingUsd",
+          "fractionA",
+        ]}
+        loading={accounts.loading}
+      />
+    </div>
+  );
+}
 export default function NopOverview() {
   const data = useResource<Page<Row>>("/reports/hub-nop/rows?size=200");
   const rows = data.data?.rows ?? [];
   const [selection, select] = useState<string>();
   const core = selection ?? String(rows[0]?.coreSymbol ?? "");
-  const selected = rows.find((r) => r.coreSymbol === core);
-  const history = useCoreSnapshot("nop-history", core),
-    accounts = useCoreSnapshot("nop-detail", core);
+  const history = useCoreSnapshot("nop-history", core);
   const lpNames = [
     ...new Set(
       rows.flatMap((r) =>
@@ -57,7 +90,6 @@ export default function NopOverview() {
         <Button
           onClick={() => {
             data.reload();
-            accounts.reload();
             history.reload();
           }}
         >
@@ -67,7 +99,7 @@ export default function NopOverview() {
           {t("导出 CSV")}
         </Button>
       </div>
-      <Failure error={data.error ?? history.error ?? accounts.error} />
+      <Failure error={data.error ?? history.error} />
       <ReportLayout
         name="demo-nop"
         panels={[
@@ -95,6 +127,11 @@ export default function NopOverview() {
             height: 12,
             content: (
               <ResultTable
+                expansion={{
+                  field: "coreSymbol",
+                  render: (row) => <NopDetails row={row} />,
+                  onOpen: (row) => select(String(row.coreSymbol)),
+                }}
                 rows={expanded}
                 fields={[
                   "coreSymbol",
@@ -129,45 +166,6 @@ export default function NopOverview() {
               />
             ) : (
               <Tag>{t("该次查询没有记录")}</Tag>
-            ),
-          },
-          {
-            id: "servers",
-            title: t("按服务器") + " · " + core,
-            width: 6,
-            height: 8,
-            content: (
-              <ResultTable
-                rows={(selected?.byServer as Row[]) ?? []}
-                fields={[
-                  "server",
-                  "platform",
-                  "expectedAUnits",
-                  "clientNetUnits",
-                ]}
-                loading={data.loading}
-              />
-            ),
-          },
-          {
-            id: "accounts",
-            title: t("账户明细") + " · " + core,
-            width: 6,
-            height: 8,
-            content: (
-              <ResultTable
-                rows={accounts.data ?? []}
-                fields={[
-                  "server",
-                  "login",
-                  "name",
-                  "group",
-                  "fractionA",
-                  "netLots",
-                  "floatingUsd",
-                ]}
-                loading={accounts.loading}
-              />
             ),
           },
         ]}

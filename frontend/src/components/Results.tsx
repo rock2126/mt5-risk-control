@@ -9,7 +9,7 @@ import {
   Checkbox,
   Popover,
 } from "antd";
-import { useState } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { Row } from "../api/types";
 import { label } from "../labels";
 
@@ -61,10 +61,25 @@ export function Detail({ row, onClose }: { row?: Row; onClose: () => void }) {
     </Drawer>
   );
 }
+// Trading reports link to business pages or expand an aggregate in place.
+export const TradingReportContext = createContext(false);
+
+export function accountPage(row: Row, platform?: string) {
+  if (!/^\d{1,20}$/.test(String(row.login))) return undefined;
+  const query = new URLSearchParams({ login: String(row.login) });
+  if (row.server) query.set("server", String(row.server));
+  if (platform) query.set("platform", platform);
+  return "#/hub-account?" + query;
+}
+
 export function ResultTable({
   rows,
   fields,
   preferenceKey,
+  expansion,
+  cellLink,
+  captions,
+  formatCell,
   pageSize,
   onSort,
   sort,
@@ -74,10 +89,19 @@ export function ResultTable({
   rows: Row[];
   fields: string[];
   preferenceKey?: string;
+  cellLink?: (key: string, row: Row) => string | undefined;
+  captions?: Record<string, string>;
+  formatCell?: (key: string, value: unknown) => string | undefined;
+  expansion?: {
+    field: string;
+    render: (row: Row) => ReactNode;
+    onOpen?: (row: Row) => void;
+  };
   onSort?: (key: string, order: "asc" | "desc") => void;
   sort?: { key: string; order: "asc" | "desc" };
   loading: boolean;
 }) {
+  const trading = useContext(TradingReportContext);
   const [selected, setSelected] = useState<Row>();
   const storageKey = "lex:columns:" + preferenceKey;
   const [hidden, setHidden] = useState<string[]>(() => {
@@ -99,7 +123,7 @@ export function ResultTable({
     localStorage.setItem(storageKey, JSON.stringify(next));
   }
   const columns = (visible.length ? visible : fields).map((key) => ({
-    title: label(key),
+    title: captions?.[key] ?? label(key),
     key,
     dataIndex: key,
     ...(onSort
@@ -115,10 +139,27 @@ export function ResultTable({
       : {}),
     ellipsis: true,
     width: 150,
-    render: (value: unknown) =>
-      typeof value === "object" && value !== null
-        ? t("查看明细")
-        : display(value),
+    render: (value: unknown, row: Row) => {
+      const href = cellLink?.(key, row);
+      const text = formatCell?.(key, value) ?? display(value);
+      if (href)
+        return (
+          <a href={href} onClick={(event) => event.stopPropagation()}>
+            {text}
+          </a>
+        );
+      if (typeof value === "object" && value !== null) {
+        return trading ? (
+          <details>
+            <summary>{t("查看明细")}</summary>
+            <pre>{text}</pre>
+          </details>
+        ) : (
+          t("查看明细")
+        );
+      }
+      return text;
+    },
   }));
   return (
     <>
@@ -134,7 +175,7 @@ export function ResultTable({
                   onChange={selectColumns}
                   options={fields.map((key) => ({
                     value: key,
-                    label: label(key),
+                    label: captions?.[key] ?? label(key),
                   }))}
                 />
                 <Button size="small" onClick={() => selectColumns(fields)}>
@@ -150,7 +191,16 @@ export function ResultTable({
       <Table
         size="small"
         loading={loading}
-        rowKey="index"
+        rowKey={expansion?.field ?? "index"}
+        expandable={
+          expansion && {
+            expandedRowRender: expansion.render,
+            expandRowByClick: true,
+            onExpand: (open, row) => {
+              if (open) expansion.onOpen?.(row);
+            },
+          }
+        }
         onChange={(_, __, sorter) => {
           if (!onSort || Array.isArray(sorter)) return;
           onSort(
@@ -165,27 +215,33 @@ export function ResultTable({
         }
         locale={{ emptyText: <Empty description={t("没有匹配的记录")} /> }}
         scroll={{ x: "max-content" }}
-        columns={[
-          {
-            title: "",
-            key: "detail",
-            fixed: "left",
-            width: 62,
-            render: (_, item) => (
-              <Button
-                type="link"
-                size="small"
-                onClick={() => setSelected(rows[item.index])}
-              >
-                {t("明细")}
-              </Button>
-            ),
-          },
-          ...columns,
-        ]}
+        columns={
+          expansion || trading
+            ? columns
+            : [
+                {
+                  title: "",
+                  key: "detail",
+                  fixed: "left",
+                  width: 62,
+                  render: (_, item) => (
+                    <Button
+                      type="link"
+                      size="small"
+                      onClick={() => setSelected(rows[item.index])}
+                    >
+                      {t("明细")}
+                    </Button>
+                  ),
+                },
+                ...columns,
+              ]
+        }
         dataSource={rows.map((row, index) => ({ ...row, index }))}
       />
-      <Detail row={selected} onClose={() => setSelected(undefined)} />
+      {!trading && (
+        <Detail row={selected} onClose={() => setSelected(undefined)} />
+      )}
     </>
   );
 }

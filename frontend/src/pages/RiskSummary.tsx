@@ -1,3 +1,14 @@
+import {
+  WalletOutlined,
+  SafetyOutlined,
+  FundOutlined,
+  BarChartOutlined,
+} from "@ant-design/icons";
+import {
+  RiskMetricCard,
+  numeric,
+  type RiskMetric,
+} from "./analytics/RiskMetricCard";
 import { ServerStatus, useRiskPanels } from "./analytics/RiskPanels";
 import { t } from "../i18n/locale";
 import { useEffect, useState } from "react";
@@ -11,87 +22,6 @@ import { useResource } from "../api/client";
 import type { Page, Row } from "../api/types";
 import { Failure } from "../components/Results";
 
-interface Metric {
-  key: string;
-  name: string;
-  value?: number;
-  count?: boolean;
-  note?: string;
-}
-function numeric(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : undefined;
-}
-function money(value: number) {
-  const amount = Math.abs(value),
-    suffix = amount >= 1e6 ? "M" : amount >= 1e3 ? "K" : "";
-  return (
-    (value < 0 ? "-$" : "$") +
-    (amount / (suffix === "M" ? 1e6 : suffix === "K" ? 1e3 : 1)).toFixed(2) +
-    suffix
-  );
-}
-function MetricCard({
-  metric,
-  history,
-  base,
-}: {
-  metric: Metric;
-  history: Row[];
-  base: Row | undefined;
-}) {
-  const { key, name, value, count, note } = metric;
-  const baseline = numeric(base ? base[key] : history.at(-1)?.[key]);
-  const delta =
-    value !== undefined && baseline !== undefined && baseline !== 0
-      ? ((value - baseline) / Math.abs(baseline)) * 100
-      : undefined;
-  const percent =
-    delta === undefined
-      ? undefined
-      : (delta >= 0.05 ? "+" : "") +
-        (Math.abs(delta) < 0.05 ? 0 : delta).toFixed(1) +
-        "%";
-  const series = history
-    .map((r) => numeric(r[key]))
-    .filter((v): v is number => v !== undefined);
-  if (value !== undefined) series.push(value);
-  const min = Math.min(...series),
-    max = Math.max(...series);
-  return (
-    <div className="risk-indicator">
-      <span>{name}</span>
-      <strong>
-        {value === undefined
-          ? "—"
-          : count
-            ? value.toLocaleString("en-US")
-            : money(value)}
-      </strong>
-      <small>{note ?? (count ? undefined : percent)}</small>
-      {series.length > 1 && (
-        <svg aria-hidden="true" viewBox="0 0 100 20" preserveAspectRatio="none">
-          <polyline
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-            points={series
-              .map((v, i) =>
-                [
-                  (i * 100) / (series.length - 1),
-                  18 - ((v - min) / (max - min || 1)) * 16,
-                ].join(","),
-              )
-              .join(" ")}
-          />
-        </svg>
-      )}
-    </div>
-  );
-}
-
 export default function RiskSummary() {
   const [selection, setSelection] = useState("");
   const available = useResource<Page<Row>>(
@@ -104,13 +34,20 @@ export default function RiskSummary() {
     "/reports/hub-risk/totals" + scopeQuery + "size=1",
   );
   const history = useResource<Page<Row>>(
-    "/reports/hub-risk/history" + scopeQuery + "size=200",
+    "/reports/hub-risk/history-scoped?" +
+      new URLSearchParams({ scope: selection || allScope, size: "200" }),
   );
   const lp = useResource<LiquidityAccount[]>("/liquidity");
+  const equityValue = numeric(totals.data?.rows[0]?.equity);
+  const creditValue = numeric(totals.data?.rows[0]?.credit);
   const risk = useRiskPanels(
     selection,
+    totals.data?.rows[0],
     history.data?.rows ?? [],
     lp.data ?? [],
+    equityValue !== undefined && creditValue !== undefined
+      ? equityValue - creditValue
+      : undefined,
   );
   const sources = [totals, history, lp];
   const [automatic, setAutomatic] = useState(true);
@@ -144,22 +81,28 @@ export default function RiskSummary() {
       : undefined;
   const ratio = (margin?: number) =>
     equity !== undefined && equity !== 0 && margin !== undefined
-      ? ((margin / equity) * 100).toFixed(1) + "%"
+      ? (margin / equity) * 100
       : undefined;
-  const groups: { title: string; metrics: Metric[] }[] = [
+  const groups: { title: string; metrics: RiskMetric[] }[] = [
     {
-      title: t("净值与余额"),
+      title: t("权益与余额"),
       metrics: [
-        { key: "equity", name: t("总净值"), value: equity },
+        { key: "equity", chart: "line", name: t("总权益"), value: equity },
         {
           key: "netEquity",
-          name: t("净净值"),
+          chart: "line",
+          name: t("净权益"),
           value:
             equity !== undefined && credit !== undefined
               ? equity - credit
               : undefined,
         },
-        { key: "balance", name: t("总余额"), value: v("balance") },
+        {
+          key: "balance",
+          chart: "line",
+          name: t("总余额"),
+          value: v("balance"),
+        },
       ],
     },
     {
@@ -167,29 +110,31 @@ export default function RiskSummary() {
       metrics: [
         {
           key: "margin",
-          name: t("已用保证金"),
+          name: t("占用保证金"),
           value: v("margin"),
-          note: ratio(v("margin")),
+          ratio: ratio(v("margin")),
         },
         {
           key: "marginFree",
           name: t("可用保证金"),
           value: v("marginFree"),
-          note: ratio(v("marginFree")),
+          ratio: ratio(v("marginFree")),
         },
       ],
     },
     {
-      title: t("账户活动"),
+      title: t("账户与出入金"),
       metrics: [
         {
           key: "accounts",
+          chart: "bars",
           name: t("账户数"),
           value: v("accountCount"),
           count: true,
         },
         {
           key: "positions",
+          chart: "bars",
           name: t("持仓数"),
           value: v("openPositionCount"),
           count: true,
@@ -200,40 +145,65 @@ export default function RiskSummary() {
       ],
     },
     {
-      title: t("盈亏与交易"),
+      title: t("盈亏表现"),
       metrics: [
-        { key: "floating", name: t("总浮动盈亏"), value: v("floatingProfit") },
+        {
+          key: "floating",
+          chart: "line",
+          signed: true,
+          name: t("总浮动盈亏"),
+          value: v("floatingProfit"),
+        },
         {
           key: "floatChange",
-          name: t("总浮盈变化"),
+          chart: "line",
+          signed: true,
+          name: t("总浮动盈亏变化"),
           value: v("floatingChange"),
         },
         {
           key: "todayClosed",
-          name: t("今日已平仓盈亏"),
+          chart: "line",
+          signed: true,
+          name: t("今日平仓盈亏"),
           value: v("todayClosedPnl"),
         },
         {
           key: "abook",
+          signed: true,
           name: t("LP 实际盈亏"),
           value: actual,
-          note: t("全部 LP 合计"),
+          note: t("LP 表合计"),
         },
-        { key: "bbook", name: t("归因 B 仓盈亏"), value: v("abBookB") },
-        { key: "totalPnl", name: t("总盈亏"), value: v("totalPnl") },
+        {
+          key: "bbook",
+          chart: "line",
+          signed: true,
+          name: t("归因 B-book 盈亏"),
+          value: v("abBookB"),
+        },
+        {
+          key: "totalPnl",
+          chart: "bars",
+          signed: true,
+          name: t("总盈亏"),
+          value: v("totalPnl"),
+        },
         {
           key: "turnover",
-          name: t("今日成交额"),
+          chart: "bars",
+          name: t("交易量（今日）"),
           value: v("todayTurnoverUsd"),
         },
         {
           key: "lpcost",
+          muted: true,
           name: t("LP 成本"),
           value:
             !selection && actual !== undefined && bookA !== undefined
               ? -(actual + bookA)
               : undefined,
-          note: t("估算对冲成本"),
+          note: t("≈ 点差/滑点等对冲成本"),
         },
       ],
     },
@@ -241,20 +211,29 @@ export default function RiskSummary() {
   const base = available.data?.rows.find(
     (r) => r.scopeKey === (selection || '["","",""]'),
   )?.baseline as Row | undefined;
+  const orderedHistory = [...(history.data?.rows ?? [])].sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)),
+  );
   const panels = groups.map((group, i) => ({
     id: ["equity", "margin", "activity", "profit"][i],
     title: group.title,
     width: [4, 3, 5, 12][i],
-    height: i === 3 ? 7 : 8,
+    height: 6,
+    icon: [
+      <WalletOutlined />,
+      <SafetyOutlined />,
+      <FundOutlined />,
+      <BarChartOutlined />,
+    ][i],
     fitSummary: true,
     content: (
       <div className="risk-indicators">
         {group.metrics.map((metric) => (
-          <MetricCard
+          <RiskMetricCard
             key={metric.key}
             metric={metric}
             base={base}
-            history={history.data?.rows ?? []}
+            history={orderedHistory}
           />
         ))}
       </div>

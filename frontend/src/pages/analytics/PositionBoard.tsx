@@ -8,6 +8,44 @@ import { t } from "../../i18n/locale";
 import FinanceSeries from "./FinanceSeries";
 import { BalanceMetrics, EndOfDayMetrics } from "./LedgerMetrics";
 
+function OpenSymbolAccounts({
+  symbol,
+  query,
+}: {
+  symbol: string;
+  query: string;
+}) {
+  const params = new URLSearchParams(query);
+  params.set("dimension", "account");
+  params.set("drillSymbol", symbol);
+  const accounts = useResource<Row[]>(
+    "/reports/hub-open/positions/breakdown?" + params,
+  );
+  return (
+    <div className="report-row-details">
+      <h3>
+        {t("账户明细")} · {symbol}
+      </h3>
+      <Failure error={accounts.error} retry={accounts.reload} />
+      <ResultTable
+        rows={accounts.data ?? []}
+        loading={accounts.loading}
+        pageSize={25}
+        fields={[
+          "server",
+          "login",
+          "groupName",
+          "positions",
+          "longLots",
+          "shortLots",
+          "netLots",
+          "floatingUsd",
+        ]}
+      />
+    </div>
+  );
+}
+
 export function PositionBoard({
   dataset,
   query,
@@ -83,6 +121,19 @@ export function PositionBoard({
         <ResultTable
           loading={symbols.loading}
           pageSize={25}
+          expansion={
+            closed
+              ? undefined
+              : {
+                  field: "bucket",
+                  render: (row) => (
+                    <OpenSymbolAccounts
+                      symbol={String(row.bucket)}
+                      query={query}
+                    />
+                  ),
+                }
+          }
           rows={symbols.data ?? []}
           fields={[
             "bucket",

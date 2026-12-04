@@ -61,11 +61,13 @@ const analysisDimensions: Record<string, string> = {
 };
 export default function Reports({
   dataset,
+  search,
   editLp,
   editLimit,
   editRouting,
 }: {
   dataset: string;
+  search: string;
   editLp: boolean;
   editLimit: boolean;
   editRouting: boolean;
@@ -82,6 +84,15 @@ export default function Reports({
         ? "overview"
         : defaultSection[dataset] || "rows",
   );
+  const params = new URLSearchParams(search);
+  const initialFilters: Record<string, string> = {};
+  if (
+    dataset === "hub-account" &&
+    /^\d{1,20}$/.test(params.get("login") ?? "")
+  ) {
+    initialFilters.login = params.get("login")!;
+    if (params.get("server")) initialFilters.server = params.get("server")!;
+  }
   const analysis = analysisDimensions[dataset];
   const active = list.find((s) => s.name === section) || list[0];
   return (
@@ -128,7 +139,13 @@ export default function Reports({
           {section === "routing" ? (
             <Routing editable={editRouting} />
           ) : section === "overview" && overviews[dataset] ? (
-            <Suspense fallback={<Spin />}>{overviews[dataset]()}</Suspense>
+            <Suspense fallback={<Spin />}>
+              {dataset === "hub-currency" ? (
+                <CurrencyOverview search={search} />
+              ) : (
+                overviews[dataset]()
+              )}
+            </Suspense>
           ) : section === "details" && details.data?.length ? (
             <ReportDetails dataset={dataset} sections={details.data} />
           ) : dataset === "hub-risk" && active.name === "lp-breakdown" ? (
@@ -143,7 +160,11 @@ export default function Reports({
           ) : section === "analysis" && analysis ? (
             <TradeAnalysis initial={analysis} open={dataset === "hub-open"} />
           ) : (
-            <SectionView key={active.name} section={active} />
+            <SectionView
+              key={active.name}
+              section={active}
+              initialFilters={initialFilters}
+            />
           )}
         </div>
       ) : (

@@ -28,6 +28,8 @@ def rows(report, document):
                     for key, metric in series.items()
                 },
                 date=date,
+                snapshotDay=document["today"],
+                settledLp=(document["trend"]["lp"][i] if document["trend"].get("lp") else None),
             )
             for i, date in enumerate(document["dates"])
         ]

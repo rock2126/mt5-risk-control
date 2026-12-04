@@ -1,4 +1,5 @@
 import type { Rule, RuleSchema } from "./api/types";
+import { TradingReportContext } from "./components/Results";
 import Brand from "./components/Brand";
 import RuleFamilyNavigation from "./components/RuleFamilyNavigation";
 import Routing from "./pages/admin/Routing";
@@ -323,7 +324,7 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
       default:
         page =
           mode === "live" && route === "hub-account" ? (
-            <LiveAccount />
+            <LiveAccount key={locationRoute} search={routeSearch} />
           ) : mode === "live" && route === "hub-abadmin" ? (
             <>
               <h1>{titles[route]}</h1>
@@ -371,7 +372,8 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
             <LiveReport key={route} dataset={route} />
           ) : mode === "demo" && titles[route] ? (
             <Reports
-              key={route}
+              search={routeSearch}
+              key={locationRoute}
               dataset={route}
               editRouting={session.permissions.includes("ROUTING_WRITE")}
               editLimit={session.permissions.includes("LIMIT_WRITE")}
@@ -481,7 +483,11 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
             />
           </div>
         </header>
-        <main data-route={route}>{page}</main>
+        <main data-route={route}>
+          <TradingReportContext.Provider value={areaFor(route) === "hub"}>
+            {page}
+          </TradingReportContext.Provider>
+        </main>
       </div>
     </div>
   );

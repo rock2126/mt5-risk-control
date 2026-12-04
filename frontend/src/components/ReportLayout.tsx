@@ -7,6 +7,9 @@ import "gridstack/dist/gridstack.min.css";
 export interface ReportPanel {
   id: string;
   title: string;
+  icon?: ReactNode;
+  headerAction?: ReactNode;
+  subtitle?: string;
   width: number;
   height: number;
   fitSummary?: boolean;
@@ -144,7 +147,19 @@ export default function ReportLayout({
         {panels.map((p) => {
           const body = (
             <>
-              <h2 className="panel-handle">{p.title}</h2>
+              <h2 className="panel-handle">
+                {p.icon}
+                {p.title}
+                {p.subtitle && <small>{p.subtitle}</small>}
+                {p.headerAction && (
+                  <span
+                    className="panel-action"
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    {p.headerAction}
+                  </span>
+                )}
+              </h2>
               {p.content}
             </>
           );

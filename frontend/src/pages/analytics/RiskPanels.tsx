@@ -1,3 +1,6 @@
+import { CurrencyExposureCard, LiquidityBreakdown } from "./RiskExposureCards";
+import { WarningOutlined, RiseOutlined } from "@ant-design/icons";
+import RiskExceptions from "./RiskExceptions";
 import { Select, Tag } from "antd";
 import { useState } from "react";
 import { useResource } from "../../api/client";
@@ -35,16 +38,12 @@ export function ServerStatus({ server }: { server?: string }) {
   );
 }
 
-const exceptionNames: Record<string, string> = {
-  limitBreach: "限额超限",
-  hedgeMismatch: "对冲差额",
-  lpAlerts: "LP 告警",
-  dataStale: "数据过期",
-};
 export function useRiskPanels(
   selection: string,
+  totals: Row | undefined,
   history: Row[],
   accounts: LiquidityAccount[],
+  netEquity?: number,
 ) {
   const [days, setDays] = useState(7);
   const scope = new URLSearchParams({
@@ -65,58 +64,60 @@ export function useRiskPanels(
     "/reports/hub-risk/servers?" +
       new URLSearchParams(server ? { server } : {}),
   );
-  const points = [...history]
+  const settled = [...history]
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .slice(-days);
+  const points: Row[] = [...settled];
+  const latest = settled.at(-1);
+  if (latest?.snapshotDay && totals)
+    points.push({
+      date: latest.snapshotDay,
+      totalPnl: totals.totalPnl,
+      bbook: totals.abBookB,
+      settledLp: null,
+    });
   const panels: ReportPanel[] = [
     {
       id: "exceptions",
-      title: t("盈亏异常（全平台，24 小时）"),
+      title: t("盈亏异常"),
+      subtitle: t("（近 24 小时）"),
+      icon: <WarningOutlined />,
       width: 6,
-      height: 7,
+      height: 8,
+      fitSummary: true,
+      headerAction: <a href="#/alerts">{t("查看全部告警")} →</a>,
       content: (
         <>
           <Failure error={exceptions.error} />
-          <div className="exception-cards">
-            {(exceptions.data?.rows ?? []).map((r) => (
-              <div key={String(r.key)}>
-                <small>
-                  {t(exceptionNames[String(r.key)] ?? String(r.key))}
-                </small>
-                <strong>{r.available === false ? "—" : String(r.count)}</strong>
-                <span>
-                  Δ{" "}
-                  {r.available === false
-                    ? "—"
-                    : Number(r.count) - Number(r.prevCount)}
-                </span>
-              </div>
-            ))}
-          </div>
-          <a href="#/alerts">{t("查看全部告警")}</a>
+          <RiskExceptions rows={exceptions.data?.rows ?? []} />
         </>
       ),
     },
     {
       id: "trend",
       title: t("盈亏趋势"),
+      subtitle: t("（近 N 天）").replace("N", String(days)),
+      icon: <RiseOutlined />,
       width: 6,
-      height: 7,
+      height: 8,
+      headerAction: (
+        <Select
+          aria-label={t("趋势天数")}
+          value={days}
+          onChange={setDays}
+          size="small"
+          options={[7, 14, 30].map((d) => ({ label: d + "D", value: d }))}
+        />
+      ),
       content: (
-        <>
-          <Select
-            aria-label={t("趋势天数")}
-            value={days}
-            onChange={setDays}
-            size="small"
-            options={[7, 30].map((d) => ({ label: d + "D", value: d }))}
-          />
+        <div className="risk-trend-body">
           <FinanceSeries
             title={t("盈亏趋势")}
-            labels={points.map((p) => String(p.date))}
+            labels={points.map((p) => String(p.date).slice(5))}
             series={[
               ["totalPnl", t("总盈亏"), "#508bff"],
-              ["bbook", "B-Book", "#06b6d4"],
+              ["bbook", t("B-book 盈亏"), "#19c7dc"],
+              ...(!selection ? [["settledLp", t("LP 盈亏"), "#f5b344"]] : []),
             ].map(([key, name, color]) => ({
               name,
               color,
@@ -126,24 +127,27 @@ export function useRiskPanels(
               ),
             }))}
           />
-        </>
+          <small>
+            {selection
+              ? t("LP 盈亏按全平台结算。")
+              : t("LP 盈亏：今日未结，今天没有点。")}
+          </small>
+        </div>
       ),
     },
     {
       id: "currency",
       title: t("货币敞口"),
       width: 6,
-      height: 9,
+      height: 11,
       content: (
         <>
           <Failure error={currencies.error} />
-          <ResultTable
+          <CurrencyExposureCard
             rows={currencies.data?.rows ?? []}
-            fields={["currency", "netVolume", "netUsd", "coverage"]}
-            loading={currencies.loading}
-            pageSize={10}
+            scope={selection}
+            equity={netEquity}
           />
-          <a href="#/hub-currency">{t("货币敞口明细")}</a>
         </>
       ),
     },
@@ -152,19 +156,7 @@ export function useRiskPanels(
       title: t("LP 资金"),
       width: 6,
       height: 9,
-      content: (
-        <>
-          <ResultTable
-            rows={accounts.map((a) => ({
-              ...a,
-              current: a.snapshotEquity ?? a.manualCurrent,
-            }))}
-            fields={["label", "beginning", "netDeposit", "current", "pnl"]}
-            loading={false}
-          />
-          <a href="#/liquidity">{t("流动性提供商")}</a>
-        </>
-      ),
+      content: <LiquidityBreakdown accounts={accounts} />,
     },
     {
       id: "exposure",
@@ -175,6 +167,29 @@ export function useRiskPanels(
         <>
           <Failure error={exposure.error} />
           <ResultTable
+            expansion={{
+              field: "symbol",
+              render: (row) => (
+                <div className="report-row-details">
+                  <h3>
+                    {t("按服务器")} · {String(row.symbol)}
+                  </h3>
+                  <ResultTable
+                    rows={(row.perServer as Row[]) ?? []}
+                    loading={false}
+                    fields={[
+                      "server",
+                      "longVolume",
+                      "shortVolume",
+                      "netVolume",
+                      "positionCount",
+                      "floatingUsd",
+                      "todayPnl",
+                    ]}
+                  />
+                </div>
+              ),
+            }}
             rows={exposure.data?.rows ?? []}
             fields={[
               "symbol",
