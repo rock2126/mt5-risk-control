@@ -181,6 +181,7 @@ export default function BoardsOverview({ recent }: { recent: boolean }) {
         panels={[
           {
             id: "kpi",
+            fitSummary: true,
             title: t("区间汇总"),
             width: 12,
             height: 3,

@@ -45,7 +45,7 @@ try {
   // The schema parity suite compares every field, including MT5-specific copy edits.
 
   const directory = reference("api.json");
-  for (const source of [1, 2]) {
+  for (const source of [2]) {
     const options = await get("/rules/scope-options?source=" + source, "demo");
     assert.deepEqual(
       options.groups,

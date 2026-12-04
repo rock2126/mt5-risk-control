@@ -15,6 +15,8 @@ def records(path):
         if not endpoint.startswith("/api/account/") or "recentAlerts" not in detail:
             continue
         account = detail["account"]
+        if account["dataSourceId"] == 1:
+            continue
         alerts = [{new: row.get(old) for old, new in fields.items()} for row in detail["recentAlerts"]]
         yield dict(source=account["dataSourceId"], login=str(account["login"]),
                    pending=detail["pendingAlerts"], rows=alerts)

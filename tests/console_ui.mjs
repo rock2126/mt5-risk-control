@@ -109,14 +109,20 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.locator("main .console-dashboard").waitFor();
     const account = page.getByRole("button", { name: "admin", exact: true });
     await account.click();
-    const accountMenu = page.locator(".ant-dropdown:visible").getByRole("menu");
-    assert.deepEqual(
-      await accountMenu.getByRole("menuitem").allTextContents(),
-      ["个人资料"],
+    const profileItem = page.getByRole("menuitem", {
+      name: "个人资料",
+      exact: true,
+    });
+    await profileItem.waitFor();
+    assert.equal(
+      await profileItem.evaluate(
+        (el) =>
+          el.closest('[role="menu"]').querySelectorAll('[role="menuitem"]')
+            .length,
+      ),
+      1,
     );
-    await accountMenu
-      .getByRole("menuitem", { name: "个人资料", exact: true })
-      .click();
+    await profileItem.click();
     await page
       .getByRole("heading", { name: "个人资料", exact: true })
       .waitFor();
@@ -213,20 +219,22 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.getByRole("dialog").locator(".ant-modal-close").click();
     await page.goto(base + "?mode=demo#/dashboard");
     const tabs = page.locator("header .workspace-tabs");
-    const help = tabs.getByRole("link", { name: "使用帮助", exact: true });
+    assert.equal(
+      await tabs.locator("a > .anticon[aria-hidden=true]:first-child").count(),
+      4,
+    );
+    const help = tabs.getByRole("link", { name: "帮助", exact: true });
     await help.click();
-    await page
-      .getByRole("heading", { name: "使用帮助", exact: true })
-      .waitFor();
+    await page.getByRole("heading", { name: "帮助", exact: true }).waitFor();
     assert.equal(
       await tabs.locator('[aria-current="page"]').innerText(),
-      "使用帮助",
+      "帮助",
     );
     await tabs.getByRole("link", { name: "平台管理", exact: true }).click();
     assert.equal(
       await page
         .locator("aside")
-        .getByRole("menuitem", { name: "使用帮助" })
+        .getByRole("menuitem", { name: "帮助" })
         .count(),
       0,
     );
@@ -344,9 +352,7 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
     await page.getByText("交易统计", { exact: true }).first().waitFor();
     await page.setViewportSize({ width: 375, height: 812 });
     await help.click();
-    await page
-      .getByRole("heading", { name: "使用帮助", exact: true })
-      .waitFor();
+    await page.getByRole("heading", { name: "帮助", exact: true }).waitFor();
     await tabs.getByRole("link", { name: "平台管理", exact: true }).click();
     await page.getByRole("button", { name: "菜单", exact: true }).click();
     await page
@@ -390,7 +396,7 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
       assert.deepEqual(
         await tabs.getByRole("link").allTextContents(),
         language === "zh"
-          ? ["交易中心", "风控中心", "平台管理", "使用帮助"]
+          ? ["交易中心", "风控中心", "平台管理", "帮助"]
           : ["LEX Hub", "RiskGuard", "Administration", "Help"],
       );
       const heading = await page.locator("main h1").innerText();

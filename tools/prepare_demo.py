@@ -55,7 +55,8 @@ def products(nodes, category=""):
 def records():
     snapshots = read("reference/browser-api.json")
     for source in snapshots["/api/data-source/options"]["rows"]:
-        yield "source", source
+        if source["id"] != 1:
+            yield "source", source
     for schema in read("backend/src/main/resources/rule-schemas.json"):
         yield "schema", schema
     database = ROOT / "data/finctra.sqlite"
@@ -67,9 +68,12 @@ def records():
 
     rules = (json.loads(r[0]) for r in db.execute("SELECT body FROM rules ORDER BY id")) if db else read("fixtures/demo/seed-rules.json")
     for rule in rules:
-        yield "rule", rule
+        if rule["dataSourceId"] != 1:
+            yield "rule", rule
     contracts = read("reference/local-contracts.json")
     for alert in state("alerts", read("reference/current-alerts.json")["rows"]):
+        if alert.get("dataSourceId") == 1:
+            continue
         captured = contracts.get(f"/api/alert/{alert['id']}", {})
         evidence = {key: captured[key] for key in ("ruleSnapshot", "event", "detail", "fx") if key in captured}
         yield "alert", dict(alert, evidence=dict(evidence, alert=alert))
@@ -122,10 +126,12 @@ def records():
         datasets.append(({"risk":"hub-risk", "risk-history":"hub-risk", "currency-exposure":"hub-currency", "daily":"hub-daily"}[key], section+"-scoped", scoped))
     catalog = read("fixtures/demo/reference-contracts.json")
     for source in snapshots["/api/data-source/options"]["rows"]:
+        if source["id"] == 1:
+            continue
         tree = catalog[f"/api/product/tree?dataSourceId={source['id']}"]
         datasets.append(("products", str(source["id"]), list(products(tree["roots"]))))
     accounts = contracts["/api/account/page?pageNum=1&pageSize=200"]["rows"]
-    datasets.append(("accounts", "rows", accounts))
+    datasets.append(("accounts", "rows", [row for row in accounts if row["dataSourceId"] != 1]))
     for dataset, section, rows in datasets:
         fields = list(dict.fromkeys(k for row in rows for k in row))
         yield "section", {"dataset": dataset, "section": section, "fields": fields}

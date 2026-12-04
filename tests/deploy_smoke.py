@@ -82,7 +82,7 @@ def verify():
                 return client
 
             client = connect()
-            assert client.request("/alerts")["total"] == 3317
+            assert client.request("/alerts")["total"] == 1964
             assert len(client.request("/rules/schemas")) == 34
             assert client.request("/alerts?mode=live")["total"] == 0
             policy = client.request("/admin/policy")
@@ -121,7 +121,7 @@ def verify():
                     gateway_failures += 1
                     sleep(0.25)
             recovery_seconds = monotonic() - recovery
-            assert client.request("/alerts?size=1")["total"] == 3317
+            assert client.request("/alerts?size=1")["total"] == 1964
             clients = [connect() for _ in range(8)]
 
             def sample(browser):
@@ -129,7 +129,7 @@ def verify():
                 for _ in range(12):
                     start = monotonic()
                     result = browser.request("/alerts?size=10")
-                    assert result["total"] == 3317 and len(result["rows"]) == 10
+                    assert result["total"] == 1964 and len(result["rows"]) == 10
                     durations.append((monotonic() - start) * 1000)
                 return durations
 
@@ -146,7 +146,7 @@ def verify():
                 recoverySeconds=round(recovery_seconds, 3),
                 gatewayFailuresDuringRecovery=gateway_failures,
                 activeApiReplicas=1,
-                demoAlerts=3317,
+                demoAlerts=1964,
                 concurrency=len(clients),
                 successfulReads=len(samples),
                 elapsedSeconds=round(elapsed, 3),

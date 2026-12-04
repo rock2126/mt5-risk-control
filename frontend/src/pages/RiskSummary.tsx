@@ -246,6 +246,7 @@ export default function RiskSummary() {
     title: group.title,
     width: [4, 3, 5, 12][i],
     height: i === 3 ? 7 : 8,
+    fitSummary: true,
     content: (
       <div className="risk-indicators">
         {group.metrics.map((metric) => (

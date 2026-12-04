@@ -115,7 +115,7 @@ def exercise(base, host):
         name="Delivery test",
         enabled=True,
         priority="high",
-        dataSourceId=1,
+        dataSourceId=2,
         params={f["key"]: f["default"] for f in schema["fields"]},
         scopeLogins=[login],
         **schema["throttle"],
@@ -132,10 +132,10 @@ def exercise(base, host):
         currency="USD",
         ticket="delivery-ticket",
     )
-    result = api.request("/sources/1/events", "POST", [event])
+    result = api.request("/sources/2/events", "POST", [event])
     assert (
         result["alerts"] >= 1
-        and api.request("/sources/1/events", "POST", [event])["alerts"] == 0
+        and api.request("/sources/2/events", "POST", [event])["alerts"] == 0
     )
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:

@@ -120,7 +120,7 @@ def main():
         name="Contract test " + secrets.token_hex(4),
         enabled=True,
         priority="high",
-        dataSourceId=1,
+        dataSourceId=2,
         params={f["key"]: f["default"] for f in schema["fields"]},
         scopeLogins=["99999888"],
         **schema["throttle"],
@@ -144,11 +144,11 @@ def main():
         currency="USD",
         ticket="smoke-ticket",
     )
-    sent = browser.request("/sources/1/events", "POST", [event])
+    sent = browser.request("/sources/2/events", "POST", [event])
     assert sent["accepted"] == 1 and sent["alerts"] >= 1
-    replay = browser.request("/sources/1/events", "POST", [event])
+    replay = browser.request("/sources/2/events", "POST", [event])
     assert replay == {"accepted": 0, "duplicates": 1, "alerts": 0}
-    browser.request("/sources/1/events", "POST", [dict(event, lots=5)], expected=409)
+    browser.request("/sources/2/events", "POST", [dict(event, lots=5)], expected=409)
     alerts = browser.request("/alerts?" + urlencode({"keyword": rule["name"]}))
     alert = alerts["rows"][0]
     scope = urlencode(

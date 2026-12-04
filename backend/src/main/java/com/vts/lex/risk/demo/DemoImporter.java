@@ -51,7 +51,9 @@ VALUES(?,?,?,?,?,?,?,?)
       while ((line = reader.readLine()) != null) {
         JsonNode record = readCapture(line);
         JsonNode value = record.required(1);
-        switch (record.required(0).asText()) {
+        String kind = record.required(0).asText();
+        if (retiredSourceRecord(kind, value)) continue;
+        switch (kind) {
           case "row" -> batch.add(reportRow(value));
           case "schema" -> {
             /* The application owns the versioned rule definitions. */
@@ -84,6 +86,18 @@ VALUES(?,?,?,?,?,?,?,?)
     jdbc.update("UPDATE demo_import SET sha256=? WHERE dataset='prototype'", hash);
     lockImport("alert-display");
     markAlertFieldsImported(hash);
+  }
+
+  // Older externally mounted captures can still contain the retired TEST DEMO source.
+  private static boolean retiredSourceRecord(String kind, JsonNode value) {
+    return switch (kind) {
+      case "source" -> value.path("id").asLong() == 1;
+      case "rule", "alert" -> value.path("dataSourceId").asLong() == 1;
+      case "row", "section" ->
+          ("products".equals(text(value, "dataset")) && "1".equals(text(value, "section")))
+              || value.path("row").path("dataSourceId").asLong() == 1;
+      default -> false;
+    };
   }
 
   /**
@@ -194,7 +208,15 @@ ON DUPLICATE KEY UPDATE demo_id=liquidity_account.demo_id
     try (var input = new DigestInputStream(Files.newInputStream(fixture), digest)) {
       input.transferTo(OutputStream.nullOutputStream());
     }
-    return HexFormat.of().formatHex(digest.digest());
+    String hash = HexFormat.of().formatHex(digest.digest());
+    // Both archived fixture revisions produce the same rows after excluding TEST DEMO.
+    return switch (hash) {
+      case "34e663a8dfff7db3efd06041863f9e35a9fa9f7ceb4c35ec18de803f3b215d64" ->
+          "6af83abe4e49c018ebc7d4ac6f4a74d7fcb91d13fac4844bf4da2d3e17363eb3";
+      case "0dbd2c65f6305272d3de6c5affd8a0be16d8bacbabcf7852996241b35a7af95a" ->
+          "1a3efd5e470f813057a4997f7461e289a6bd81c32e1f177c6e59c96b3436cc62";
+      default -> hash;
+    };
   }
 
   private String lockImport(String dataset) {
@@ -327,6 +349,7 @@ ON DUPLICATE KEY UPDATE demo_id=liquidity_account.demo_id
       String line;
       while ((line = reader.readLine()) != null) {
         var account = readCapture(line);
+        if (account.path("source").asLong() == 1) continue;
         batch.add(
             new Object[] {
               account.required("source").longValue(),

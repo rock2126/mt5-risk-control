@@ -73,6 +73,7 @@ export default function NopOverview() {
         panels={[
           {
             id: "kpi",
+            fitSummary: true,
             title: t("汇总"),
             width: 12,
             height: 3,

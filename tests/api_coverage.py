@@ -81,7 +81,7 @@ def check_extra_reads(api):
         "/reports/hub-daily/series": scope + dates,
         "/reports/hub-daily/series/csv": scope + dates,
         "/rules/source-requirements": "?source=103&mode=live",
-        "/rules/scope-options": "?source=1",
+        "/rules/scope-options": "?source=2",
     }
     # All parameterless reads are tested on the running installation.
     routes = json.loads(MAPPINGS.read_text())
@@ -104,8 +104,8 @@ def check_extra_reads(api):
         "/reports/hub-open/positions/by-account.csv",
         "/reports/hub-open/positions/breakdown?dimension=symbol",
         "/reports/hub-eodpos/rows/chart",
-        "/reports/products/1/categories",
-        "/reports/products/1/directory",
+        "/reports/products/2/categories",
+        "/reports/products/2/directory",
         "/settings/category",
         "/settings/category/resolve?symbol=EURUSD",
         "/sources/103/snapshot?mode=live&size=1",

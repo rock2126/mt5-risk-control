@@ -37,7 +37,7 @@ export default function Support() {
   return (
     <>
       <div className="heading">
-        <h1>{t("使用帮助")}</h1>
+        <h1>{t("帮助")}</h1>
       </div>
       <section className="panel">
         <h2>{t("快速入口")}</h2>

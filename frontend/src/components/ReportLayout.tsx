@@ -9,6 +9,7 @@ export interface ReportPanel {
   title: string;
   width: number;
   height: number;
+  fitSummary?: boolean;
   content: ReactNode;
 }
 
@@ -69,6 +70,36 @@ export default function ReportLayout({
     );
     const saved = savedPositions(layoutKey, ids);
     if (saved.length) instance.load(saved, false);
+    // The natural height includes wrapped metrics and changes after asynchronous data loads.
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const item = instance.getGridItems().find((el) => el.contains(target));
+        const node = item?.gridstackNode;
+        const section = target.parentElement;
+        if (!item || !node || !section || !item.clientWidth) continue;
+        const style = getComputedStyle(section);
+        const chrome =
+          section.offsetHeight -
+          section.clientHeight +
+          parseFloat(style.paddingTop) +
+          parseFloat(style.paddingBottom) +
+          2 * instance.getMargin();
+        const minH = Math.max(
+          3,
+          Math.ceil(
+            (target.getBoundingClientRect().height + chrome) /
+              instance.getCellHeight(true),
+          ),
+        );
+        if (node.minH !== minH || (node.h ?? 0) < minH) {
+          const h = node.h === node.minH ? minH : Math.max(node.h ?? 0, minH);
+          instance.update(item, { minH, h });
+        }
+      }
+    });
+    container.current
+      .querySelectorAll(".report-summary-content")
+      .forEach((el) => observer.observe(el));
     instance.on("change", () => {
       if (instance.opts.staticGrid || instance.getColumn() !== 12) return;
       const positions = instance.getGridItems().map(({ gridstackNode: n }) => ({
@@ -81,6 +112,7 @@ export default function ReportLayout({
       localStorage.setItem(layoutKey, JSON.stringify(positions));
     });
     return () => {
+      observer.disconnect();
       instance.destroy(false);
       grid.current = undefined;
     };
@@ -109,21 +141,32 @@ export default function ReportLayout({
         ref={container}
         key={revision}
       >
-        {panels.map((p) => (
-          <div
-            className="grid-stack-item"
-            key={p.id}
-            gs-id={p.id}
-            gs-w={p.width}
-            gs-h={p.height}
-            gs-min-h="3"
-          >
-            <section className="grid-stack-item-content">
+        {panels.map((p) => {
+          const body = (
+            <>
               <h2 className="panel-handle">{p.title}</h2>
               {p.content}
-            </section>
-          </div>
-        ))}
+            </>
+          );
+          return (
+            <div
+              className="grid-stack-item"
+              key={p.id}
+              gs-id={p.id}
+              gs-w={p.width}
+              gs-h={p.height}
+              gs-min-h="3"
+            >
+              <section className="grid-stack-item-content">
+                {p.fitSummary ? (
+                  <div className="report-summary-content">{body}</div>
+                ) : (
+                  body
+                )}
+              </section>
+            </div>
+          );
+        })}
       </div>
     </>
   );

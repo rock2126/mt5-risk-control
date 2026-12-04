@@ -1,9 +1,15 @@
+import {
+  StockOutlined,
+  SafetyCertificateOutlined,
+  AppstoreOutlined,
+  QuestionCircleOutlined,
+} from "@ant-design/icons";
 import { t } from "../i18n/locale";
 
 const areas = [
-  { key: "hub", label: t("交易中心") },
-  { key: "rg", label: t("风控中心") },
-  { key: "admin", label: t("平台管理") },
+  { key: "hub", label: t("交易中心"), icon: StockOutlined },
+  { key: "rg", label: t("风控中心"), icon: SafetyCertificateOutlined },
+  { key: "admin", label: t("平台管理"), icon: AppstoreOutlined },
 ] as const;
 type Area = (typeof areas)[number]["key"];
 const administration = new Set([
@@ -37,20 +43,19 @@ export function WorkspaceNavigation({
 }) {
   return (
     <nav className="workspace-tabs" aria-label={t("工作区")}>
-      {areas.map((area) => {
-        const first = routes.find((key) => areaFor(key) === area.key);
+      {areas.map(({ key, label, icon: Icon }) => {
+        const first = routes.find((routeKey) => areaFor(routeKey) === key);
         if (!first) return null;
         return (
           <a
-            key={area.key}
+            key={key}
             href={"#/" + first}
             aria-current={
-              route !== "support" && areaFor(route) === area.key
-                ? "page"
-                : undefined
+              route !== "support" && areaFor(route) === key ? "page" : undefined
             }
           >
-            {area.label}
+            <Icon aria-hidden="true" />
+            {label}
           </a>
         );
       })}
@@ -58,7 +63,8 @@ export function WorkspaceNavigation({
         href="#/support"
         aria-current={route === "support" ? "page" : undefined}
       >
-        {t("使用帮助")}
+        <QuestionCircleOutlined aria-hidden="true" />
+        {t("帮助")}
       </a>
     </nav>
   );

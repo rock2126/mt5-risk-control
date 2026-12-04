@@ -28,12 +28,11 @@ export async function verifyDirectories(page, origin, capture) {
           name: new RegExp("^全部品种\\s*" + products.length + "$"),
         })
         .waitFor();
-      if (mode === "demo" && source.id === 1) {
+      if (mode === "demo" && source.id === 2) {
         for (const [name, count] of [
-          ["Forex", 11],
-          ["Majors", 7],
-          ["Minors", 4],
-          ["Crypto", 2],
+          ["Forex", 4],
+          ["Metals", 2],
+          ["Indices", 2],
         ]) {
           await directory
             .getByRole("button", {
@@ -49,7 +48,7 @@ export async function verifyDirectories(page, origin, capture) {
           .getByRole("textbox", { name: "全局搜索产品名称" })
           .fill("EURUSD");
         await directory
-          .getByRole("cell", { name: "Forex\\Majors\\EURUSD", exact: true })
+          .getByRole("cell", { name: "EURUSD", exact: true })
           .waitFor();
         await directory.getByRole("button", { name: /全部品种/ }).click();
         await capture(page, "products-demo");
@@ -66,7 +65,7 @@ export async function verifyDirectories(page, origin, capture) {
       )
     ).json();
     if (!list.total && mode === "live") continue;
-    if (mode === "demo") assert.ok(list.total >= 187);
+    if (mode === "demo") assert.ok(list.total >= 61);
     const sample = list.rows[0];
     await row.waitFor();
     if (mode === "demo") await capture(page, "trading-accounts");

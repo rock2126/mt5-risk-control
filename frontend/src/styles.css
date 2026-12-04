@@ -297,6 +297,7 @@ h3 {
   padding: 12px;
   overflow: auto;
 }
+.report-summary-content { display: flow-root; overflow-wrap: anywhere; }
 .report-layout .panel-handle {
   margin: 0 0 12px;
   font-size: 15px;
@@ -397,7 +398,7 @@ h3 {
   color: var(--muted);
 }
 .workspace-tabs{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.workspace-tabs a{text-decoration:none;color:var(--muted);border:1px solid transparent;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600}
+.workspace-tabs a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--muted);border:1px solid transparent;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600}
 .workspace-tabs a[aria-current="page"]{background:#508bff20;color:var(--text);border-color:#508bff55}
 .shell>aside{display:flex;flex-direction:column;overflow:hidden}
 .shell>aside .brand{flex:none}
@@ -427,7 +428,7 @@ h3 {
     grid-column: 1 / -1;
     overflow-x: auto;
   }
-  .shell header .workspace-tabs a { padding: 6px 8px; font-size: 12px; }
+  .shell header .workspace-tabs a { gap: 4px; padding: 6px; font-size: 12px; }
   .mobile-drawer .workspace-clock { margin: 12px; }
 }
 .dealer-query{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-top)}

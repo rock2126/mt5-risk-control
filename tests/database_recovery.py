@@ -100,10 +100,10 @@ def verify_restore(source):
                 ],
                 text=True,
             ).splitlines()
-            assert result[:2] == ["3317", "Asia/Shanghai"] and int(result[2]) >= 25
+            assert result[:2] == ["1964", "Asia/Shanghai"] and int(result[2]) >= 25
             return dict(
                 restoreSeconds=round(monotonic() - start, 3),
-                restoredDemoAlerts=3317,
+                restoredDemoAlerts=1964,
                 restoredMigration=int(result[2]),
             )
         finally:

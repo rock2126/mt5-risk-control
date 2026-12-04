@@ -171,6 +171,7 @@ function DailySeries({ end }: { end: string }) {
         panels={[
           {
             id: "kpi",
+            fitSummary: true,
             title: t("日度趋势"),
             width: 12,
             height: 3,

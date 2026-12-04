@@ -61,7 +61,7 @@ export const groups = [
 export const titles: Record<string, string> = {
   ...Object.fromEntries(groups.flatMap((g) => g.items)),
   profile: t("个人资料"),
-  support: t("使用帮助"),
+  support: t("帮助"),
   "group-profiles": t("账户组筛选方案"),
 };
 export const queues: Record<string, string> = {

@@ -42,7 +42,7 @@ def run(base):
     )
     account_capture = json.loads((ROOT / "reference/local-contracts.json").read_text())
     account_rows = account_capture["/api/account/page?pageNum=1&pageSize=200"]["rows"]
-    for source in {r["dataSourceId"] for r in account_rows}:
+    for source in {r["dataSourceId"] for r in account_rows if r["dataSourceId"] != 1}:
         original = [r for r in account_rows if r["dataSourceId"] == source]
         current = api.request(f"/reports/trading-accounts?size=200&source={source}")
         assert [r["login"] for r in current["rows"]] == [str(r["login"]) for r in original]
@@ -52,11 +52,13 @@ def run(base):
         if not path.startswith("/api/account/") or "recentAlerts" not in detail:
             continue
         account = detail["account"]
+        if account["dataSourceId"] == 1:
+            continue
         history = api.request(f"/alerts/accounts/{account['dataSourceId']}/{account['login']}")
         assert history["snapshot"] and history["queues"]["pending"] == detail["pendingAlerts"]
         assert [r["id"] for r in history["rows"]] == [r["id"] for r in detail["recentAlerts"]]
         account_count += 1
-    assert account_count == 187
+    assert account_count == 61
     print(f"Matched recent alert IDs, order and pending counts for {account_count} captured accounts")
     fixture = ROOT / "data/risk-fixtures"
     trades = [
@@ -162,7 +164,7 @@ def run(base):
     assert "markout" in profile and "stats" in profile and "routing" in profile
     api.request("/reports/hub-nop/details/" + str(sample["id"]), expected=404)
     api.request("/reports/hub-account/details/sections?mode=live", expected=404)
-    categories = api.request("/reports/products/1/categories")
+    categories = api.request("/reports/products/2/categories")
     forex = sum(
         r["symbols"]
         for r in categories
@@ -170,7 +172,7 @@ def run(base):
     )
     assert (
         forex > 0
-        and api.request("/reports/products/1?category=Forex")["total"] == forex
+        and api.request("/reports/products/2?category=Forex")["total"] == forex
     )
     for dataset, filename in (
         ("hub-open", "open-positions.csv"),

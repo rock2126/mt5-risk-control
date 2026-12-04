@@ -57,14 +57,17 @@ def run(base):
         client.request("/sources", expected=403)
         return client, endpoint, scope
 
-    one, _, _ = reader(1)
-    two, url, scope = reader(2)
+    second = admin.request("/admin/sources", "POST", dict(name="Company access test", platform="MT5"))["id"]
+    template = next(r for r in admin.request("/rules") if r["type"] == 1 and r["dataSourceId"] == 2)
+    admin.request("/rules", "POST", dict(template, dataSourceId=second, name="Company access test"))
+    one, _, _ = reader(2)
+    two, url, scope = reader(second)
     actual = one.request("/alerts")
     assert actual["total"] > 0 and all(
-        r["sourceId"] == 1 and r["ruleType"] == 1 for r in actual["rows"]
+        r["sourceId"] == 2 and r["ruleType"] == 1 for r in actual["rows"]
     )
     row = next(r for r in actual["rows"] if r["login"] and str(r["login"]).isdigit())
-    scoped_history = f"/alerts/accounts/1/{row['login']}"
+    scoped_history = f"/alerts/accounts/2/{row['login']}"
     history = one.request(scoped_history)
     assert not history.get("snapshot") and all(r["ruleType"] == 1 for r in history["rows"])
     two.request(scoped_history, expected=404)
@@ -72,10 +75,10 @@ def run(base):
     alert = actual["rows"][0]["id"]
     assert one.request(f"/alerts/{alert}")
     two.request(f"/alerts/{alert}", expected=404)
-    assert len(two.request("/alerts/csv?source=1")) == 1
-    assert two.request("/alerts?source=1")["total"] == 0
+    assert len(two.request("/alerts/csv?source=2")) == 1
+    assert two.request("/alerts?source=2")["total"] == 0
     fresh = admin.request(url)
-    admin.request(url, "PUT", dict(fresh, sourceIds=[1]), expected=409)
+    admin.request(url, "PUT", dict(fresh, sourceIds=[2]), expected=409)
     assert admin.request(url) == fresh
     admin.request(url, "PUT", dict(fresh, sourceIds=[]))
     two.request("/session", expected=401)
