@@ -1,0 +1,180 @@
+.dealer-risk .balance-filters > p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 14px;
+  color: var(--balance-dim);
+  line-height: 1.55;
+}
+.dealer-risk .balance-filters > p:nth-child(2) {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dealer-risk .balance-filter-line > label,
+.dealer-risk .balance-group-field {
+  margin-bottom: 0;
+}
+.dealer-risk .balance-filter-line .report-layout-switch {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+}
+.nop-notices {
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.dealer-risk .nop-cards,
+.dealer-risk .symbol-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.nop-cards .balance-metric header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  height: auto;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.nop-cards .balance-metric header small {
+  height: auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nop-cards header i {
+  width: 6px;
+  height: 6px;
+  background: #35d99b;
+  border-radius: 50%;
+}
+.nop-cards header i[data-stale="true"] {
+  background: #f6ad42;
+}
+.nop-cards .balance-metric > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.nop-cards .balance-metric > div b {
+  color: var(--text);
+  font-weight: 500;
+}
+.nop-exceeds > td,
+.nop-exceeds:hover > td {
+  background: rgba(250, 78, 98, 0.12) !important;
+}
+.dealer-risk .symbol-cards {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.symbol-cards .balance-metric small {
+  height: auto;
+  white-space: normal;
+}
+.dealer-risk .grid-stack-item-content {
+  background:
+    linear-gradient(var(--panel-top), transparent 150px), var(--balance-table);
+}
+.dealer-risk .panel-action small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.dealer-risk .symbol-table {
+  overflow: auto;
+}
+.symbol-table table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.symbol-table td,
+.symbol-table th {
+  padding: 8px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-size: 13px;
+}
+.symbol-table :is(td, th):nth-child(-n + 2) {
+  text-align: left;
+}
+.symbol-table th {
+  color: var(--muted);
+  background: var(--balance-th);
+}
+.symbol-table th button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+@container (max-width:1000px) {
+  .dealer-risk .symbol-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:650px) {
+  .dealer-risk .nop-cards {
+    grid-template-columns: 1fr;
+  }
+  .dealer-risk .symbol-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.routing-block {
+  margin: 14px 0;
+  min-width: 0;
+}
+.routing-block .symbol-table {
+  max-height: 560px;
+}
+.routing-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.routing-heading h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.routing-secondary {
+  display: block;
+  color: var(--muted);
+}
+.snap-detail {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: top;
+  width: 33%;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+.snap-detail span {
+  color: var(--muted);
+}
+.routing-create {
+  gap: 12px;
+}
+.routing-create .ant-form-item {
+  margin-inline-end: 0;
+}
+.routing-create input {
+  min-width: 92px;
+}

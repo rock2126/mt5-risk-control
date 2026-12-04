@@ -1,27 +1,135 @@
-.client-period-field { display: grid; gap: 5px; margin-bottom: 16px; color: var(--balance-dim); font-size: 12px; }
-.client-presets { display: flex; flex-wrap: wrap; gap: 5px; }
-.client-overview .balance-filters { align-items: center; }
-.client-overview .balance-filters p { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--muted); }
-.client-overview input[type="date"] { padding: 4px 10px; height: 32px; background: var(--balance-input); color: var(--text); border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 14px; color-scheme: dark; }
-[data-theme="light"] .client-overview input[type="date"] { color-scheme: light; }
-.client-overview .balance-filter-line .ant-select { min-width: 145px; max-width: 100%; }
-.client-overview .client-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 0; }
-.client-metrics .balance-metric > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
-.client-metrics .balance-metric small { height: auto; white-space: normal; }
-.client-overview :is([gs-id="profit"],[gs-id="loss"]) .grid-stack-item-content { padding: 20px; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(var(--panel-top), transparent 180px),var(--balance-table); }
-.client-overview h2.panel-handle { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 15px; line-height: 1.45; padding: 4px 0 14px; }
-.client-overview h2 .panel-action { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 12px; }
-.client-overview h2 .panel-action small { margin: 0; font-size: 12px; white-space: nowrap; }
-.client-overview h2 .panel-action button { background: var(--balance-button); }
-.client-board-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--balance-border); border-radius: 8px; }
-.client-board-scroll table { width: max-content; min-width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
-.client-board-scroll th,.client-board-scroll td { padding: 8px 10px; white-space: nowrap; text-align: left; font-size: 12px; border-bottom: 1px solid var(--balance-border); }
-.client-board-scroll th { position: sticky; top: 0; z-index: 1; background: var(--balance-th); color: var(--balance-dim); }
-.client-board-scroll .numeric { text-align: right; }
-.client-board-scroll p { text-align: center; color: var(--muted); }
+.client-period-field {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 16px;
+  color: var(--balance-dim);
+  font-size: 12px;
+}
+.client-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.client-overview .balance-filters {
+  align-items: center;
+}
+.client-overview .balance-filters p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.client-overview input[type="date"] {
+  padding: 4px 10px;
+  height: 32px;
+  background: var(--balance-input);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  color-scheme: dark;
+}
+[data-theme="light"] .client-overview input[type="date"] {
+  color-scheme: light;
+}
+.client-overview .balance-filter-line .ant-select {
+  min-width: 145px;
+  max-width: 100%;
+}
+.client-overview .client-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.client-metrics .balance-metric > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.client-metrics .balance-metric small {
+  height: auto;
+  white-space: normal;
+}
+.client-overview
+  :is([gs-id="profit"], [gs-id="loss"])
+  .grid-stack-item-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    linear-gradient(var(--panel-top), transparent 180px), var(--balance-table);
+}
+.client-overview h2.panel-handle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 4px 0 14px;
+}
+.client-overview h2 .panel-action {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.client-overview h2 .panel-action small {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.client-overview h2 .panel-action button {
+  background: var(--balance-button);
+}
+.client-board-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--balance-border);
+  border-radius: 8px;
+}
+.client-board-scroll table {
+  width: max-content;
+  min-width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.client-board-scroll th,
+.client-board-scroll td {
+  padding: 8px 10px;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 12px;
+  border-bottom: 1px solid var(--balance-border);
+}
+.client-board-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--balance-th);
+  color: var(--balance-dim);
+}
+.client-board-scroll .numeric {
+  text-align: right;
+}
+.client-board-scroll p {
+  text-align: center;
+  color: var(--muted);
+}
 @container (max-width: 670px) {
-  .client-overview .client-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .client-overview .client-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 520px) {
-  .client-overview :is([gs-id="profit"],[gs-id="loss"]) .grid-stack-item-content { padding: 12px; }
+  .client-overview
+    :is([gs-id="profit"], [gs-id="loss"])
+    .grid-stack-item-content {
+    padding: 12px;
+  }
 }

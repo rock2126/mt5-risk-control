@@ -273,6 +273,12 @@ public class ReportController {
     return " ORDER BY " + key + (direction.equals("desc") ? " DESC" : " ASC") + ",id";
   }
 
+  @GetMapping("/{dataset}/{section}/server-options")
+  public List<String> serverOptions(@PathVariable String dataset, @PathVariable String section) {
+    mode.require("DEMO");
+    return jdbc.queryForList("SELECT DISTINCT server_name FROM report_row WHERE dataset=:dataset AND section_name=:section AND server_name<>'' ORDER BY server_name",Map.of("dataset",dataset,"section",section),String.class);
+  }
+
   private JsonNode fields(Map<String, Object> params) {
     return jdbc
         .query(

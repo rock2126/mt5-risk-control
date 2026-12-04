@@ -138,6 +138,7 @@ export default function SectionView({
   });
   const [form] = Form.useForm();
   const base = "/reports/" + section.dataset + "/" + section.name;
+  const servers = useResource<string[]>(keys.server.some(k=>section.fields.includes(k)) && !("server" in fixed) ? base+"/server-options" : null);
   const applied = {
     ...filters,
     ...fixed,
@@ -194,7 +195,7 @@ export default function SectionView({
         .filter((key) => !(key in fixed))
         .map((key) => (
           <Form.Item key={key} name={key} label={names[key]}>
-            {choices[key] ? (
+            {key === "server" ? <Select aria-label={names.server} allowClear showSearch placeholder={t("全部服务器")} style={{minWidth:150}} popupMatchSelectWidth={false} options={[{value:"",label:t("全部服务器")},...(servers.data??[]).map(value=>({value,label:value}))]} /> : choices[key] ? (
               <Select
                 allowClear
                 style={{ minWidth: 100 }}
@@ -270,7 +271,7 @@ export default function SectionView({
   const details = (
     <>
       {!dealerColumns && tools}
-      <Failure error={result.error} retry={result.reload} />
+      <Failure error={result.error??servers.error} retry={result.reload} />
       <ResultTable
         sort={sort}
         onSort={(key, order) => {

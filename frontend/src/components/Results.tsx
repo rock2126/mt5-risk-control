@@ -29,8 +29,8 @@ export function Failure({
     />
   ) : null;
 }
-export function display(value: unknown): string {
-  if (typeof value === "string" && value.toLowerCase() === "hybrid") return "Hybrid";
+export function display(value: unknown, field?: string): string {
+  if (field && /book/i.test(field) && String(value).toLowerCase() === "hybrid") return "Hybrid";
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "number")
     return value.toLocaleString("zh-CN", {
@@ -56,7 +56,7 @@ export function Detail({ row, onClose }: { row?: Row; onClose: () => void }) {
         items={Object.entries(row || {}).map(([key, value]) => ({
           key,
           label: label(key),
-          children: <span className="value">{display(value)}</span>,
+          children: <span className="value">{display(value, key)}</span>,
         }))}
       />
     </Drawer>
@@ -80,6 +80,7 @@ export function ResultTable({
   expansion,
   cellLink,
   captions,
+  rowClassName,
   formatCell,
   columnActions,
   toolbarLeading,
@@ -94,7 +95,8 @@ export function ResultTable({
   preferenceKey?: string;
   cellLink?: (key: string, row: Row) => string | undefined;
   captions?: Record<string, string>;
-  formatCell?: (key: string, value: unknown) => ReactNode;
+  rowClassName?: (row: Row) => string;
+  formatCell?: (key: string, value: unknown, row: Row) => ReactNode;
   columnActions?: ReactNode;
   toolbarLeading?: ReactNode;
   expansion?: {
@@ -146,7 +148,7 @@ export function ResultTable({
     width: 150,
     render: (value: unknown, row: Row) => {
       const href = cellLink?.(key, row);
-      const text = formatCell?.(key, value) ?? display(value);
+      const text = formatCell?.(key, value, row) ?? display(value, key);
       if (href)
         return (
           <a href={href} onClick={(event) => event.stopPropagation()}>
@@ -209,6 +211,7 @@ export function ResultTable({
       )}
       <Table
         size="small"
+        rowClassName={rowClassName}
         loading={loading}
         rowKey={expansion?.field ?? "index"}
         expandable={

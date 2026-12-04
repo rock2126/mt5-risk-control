@@ -1,183 +1,350 @@
-import { reportNumber, signedValue } from "./reportNumbers";
-import { useState } from "react";
-import { Button, Select, Tag } from "antd";
+import { Fragment, useEffect, useState } from "react";
+import { Button, Switch } from "antd";
 import { useResource } from "../../api/client";
 import { apiUrl } from "../../api/mode";
 import type { Page, Row } from "../../api/types";
 import { Failure, ResultTable } from "../../components/Results";
 import ReportLayout from "../../components/ReportLayout";
-import { Kpis } from "./Kpis";
 import FinanceSeries from "./FinanceSeries";
+import BalanceGroups from "./BalanceGroups";
+import { groupBook, BookFilter, type ProfileAccess } from "./dealerFilters";
+import { reportNumber, signedValue } from "./reportNumbers";
 import { t } from "../../i18n/locale";
-interface Choice {
-  id: number;
-  subject: string;
+import "./dealerRisk.css";
+type Core = { history: Row[]; positions: Row[] };
+type Choice = { id: number };
+const root = "/reports/hub-nop";
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const decimal = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+function useLpSection(section: string) {
+  const choices = useResource<Choice[]>(root + "/details?section=" + section);
+  const id = choices.data?.[0]?.id;
+  const rows = useResource<Row[]>(id ? root + "/details/" + id : null);
+  return { ...rows, error: choices.error ?? rows.error };
 }
-function useCoreSnapshot(section: string, core: string) {
-  const options = useResource<Choice[]>(
-    "/reports/hub-nop/details?" +
-      new URLSearchParams({ section, subject: core }),
-  );
-  const id = options.data?.find((o) => o.subject === core)?.id;
-  return useResource<Row[]>(id ? "/reports/hub-nop/details/" + id : null);
-}
-function NopDetails({ row }: { row: Row }) {
-  const accounts = useCoreSnapshot("nop-detail", String(row.coreSymbol));
+function LpCards({ rows }: { rows: Row[] }) {
   return (
-    <div className="report-row-details">
-      <h3>
-        {t("按服务器")} · {String(row.coreSymbol)}
-      </h3>
-      <ResultTable
-        formatCell={reportNumber}
-        rows={(row.byServer as Row[]) ?? []}
-        fields={["platform", "server", "expectedAUnits", "clientNetUnits"]}
-        loading={false}
-      />
-      <h3>
-        {t("账户明细")} · {String(row.coreSymbol)}
-      </h3>
-      <Failure error={accounts.error} retry={accounts.reload} />
-      <ResultTable
-        formatCell={reportNumber}
-        rows={accounts.data ?? []}
-        fields={[
-          "server",
-          "login",
-          "name",
-          "group",
-          "currency",
-          "longLots",
-          "shortLots",
-          "netLots",
-          "floatingUsd",
-          "fractionA",
-        ]}
-        loading={accounts.loading}
-      />
+    <div className="nop-cards panel-handle">
+      {rows.map((r) => {
+        const pct = (v: unknown, n = 2) =>
+          v == null ? "—" : Number(v).toFixed(n) + "%";
+        const amount = (v: unknown, format: Intl.NumberFormat) =>
+          v == null ? "—" : format.format(Number(v));
+        const metrics = [
+          ["保证金", amount(r.margin, compact)],
+          ["保证金占用率", pct(r.marginUsedPct)],
+          ["NOP", amount(r.nop, decimal)],
+          ["上限", amount(r.nopLimit, decimal)],
+          [
+            "NOP 占用率",
+            pct(
+              Number(r.nopLimit) > 0
+                ? (Number(r.nop) * 100) / Number(r.nopLimit)
+                : null,
+            ),
+          ],
+          ["追保线", pct(r.marginCallPct, 1)],
+          ["强平线", pct(r.autoLiqPct, 1)],
+        ];
+        return (
+          <article className="balance-metric" key={String(r.lpKey)}>
+            <header>
+              <b>{String(r.displayName)}</b>
+              <small>
+                <i data-stale={!!r.stale} />
+                {String(r.freshnessSec)}s
+              </small>
+            </header>
+            <strong>{amount(r.equity, compact)}</strong>
+            <div>
+              {metrics.map(([k, v]) => (
+                <span key={k}>
+                  {t(k)} <b>{v}</b>
+                </span>
+              ))}
+            </div>
+          </article>
+        );
+      })}
     </div>
   );
 }
-export default function NopOverview() {
-  const data = useResource<Page<Row>>("/reports/hub-nop/rows?size=200");
-  const rows = data.data?.rows ?? [];
-  const [selection, select] = useState<string>();
-  const core = selection ?? String(rows[0]?.coreSymbol ?? "");
-  const history = useCoreSnapshot("nop-history", core);
-  const lpNames = [
-    ...new Set(
-      rows.flatMap((r) =>
-        ((r.byLp as Row[]) ?? []).map((lp) => String(lp.displayName)),
-      ),
-    ),
-  ];
-  const expanded = rows.map((r) => ({
-    ...r,
-    ...Object.fromEntries(
-      ((r.byLp as Row[]) ?? []).map((lp) => [String(lp.displayName), lp.units]),
-    ),
-  }));
-  const hist = history.data ?? [];
-  return (
-    <>
-      <div className="dealer-query">
-        <Select
-          value={core || undefined}
-          aria-label={t("核心品种")}
-          onChange={select}
-          options={rows.map((r) => ({
-            value: String(r.coreSymbol),
-            label: String(r.coreSymbol),
-          }))}
-        />
-        <Button
-          onClick={() => {
-            data.reload();
-            history.reload();
+export default function NopOverview({
+  readProfiles = false,
+  writeProfiles = false,
+}: Partial<ProfileAccess>) {
+  const main = useResource<Page<Row>>(root + "/rows?size=200");
+  const cores = useResource<Record<string, Core>>(root + "/core-views");
+  const lps = useLpSection("lp-accounts"),
+    mapping = useLpSection("lp-map-status");
+  const [groups, setGroups] = useState<string[]>([]),
+    [book, setBook] = useState(""),
+    [auto, setAuto] = useState(true),
+    [core, setCore] = useState("");
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
+  const refresh = () => {
+    main.reload();
+    cores.reload();
+    lps.reload();
+    mapping.reload();
+  };
+  useEffect(() => {
+    if (!auto) return;
+    const id = window.setInterval(refresh, 60000);
+    return () => clearInterval(id);
+  }, [auto, main.reload, cores.reload, lps.reload, mapping.reload]);
+  const groupOptions = useResource<{ groups: string[] }>(
+    "/reports/hub-balance/options",
+  );
+  const names = (lps.data ?? []).map((r) => String(r.displayName));
+  const rows = (main.data?.rows ?? [])
+    .map(
+      (r) =>
+        ({
+          ...r,
+          ...Object.fromEntries(
+            ((r.byLp as Row[]) ?? []).map((lp) => [
+              String(lp.displayName),
+              lp.units,
+            ]),
+          ),
+        }) as Row,
+    )
+    .sort(
+      (a, b) => Math.abs(Number(b.diffUnits)) - Math.abs(Number(a.diffUnits)),
+    );
+  const selected = cores.data?.[core]?.history ?? [];
+  const notices = (mapping.data ?? []).reduce<Record<string, number>>(
+    (n, r) => {
+      const k = String(r.status);
+      n[k] = (n[k] ?? 0) + 1;
+      return n;
+    },
+    {},
+  );
+  function detail(row: Row) {
+    const positions = cores.data?.[String(row.coreSymbol)]?.positions ?? [];
+    const subset = positions.filter(
+      (r) =>
+        (!groups.length || groups.includes(String(r.group))) &&
+        (!book || groupBook(String(r.group)) === book),
+    );
+    return (
+      <div className="report-row-details">
+        <h3>{t("A-Book应对冲 按平台 / 服务器拆分")}</h3>
+        <ResultTable
+          rows={(row.byServer as Row[]) ?? []}
+          fields={["platform", "server", "expectedAUnits", "clientNetUnits"]}
+          captions={{
+            expectedAUnits: t("A-Book应对冲"),
+            clientNetUnits: t("客户净单位（全部 Book）"),
           }}
-        >
-          {t("刷新")}
-        </Button>
-        <Button href={apiUrl("/reports/hub-nop/overview.csv")}>
-          {t("导出 CSV")}
-        </Button>
+          formatCell={(k, v) =>
+            k === "platform" ? String(v).toUpperCase() : reportNumber(k, v)
+          }
+          loading={false}
+        />
+        <p>
+          {t(
+            "各服务器应对冲量相加等于主行合计。LP 净持仓、Diff 和容差按整个 broker 计算。",
+          )}
+        </p>
+        <h3 aria-label={t("账户明细") + " · " + row.coreSymbol}>
+          {t("A-book 对冲持仓（按账号）")}
+        </h3>
+        <ResultTable
+          rows={subset}
+          fields={[
+            "server",
+            "login",
+            "name",
+            "group",
+            "currency",
+            "longLots",
+            "shortLots",
+            "netLots",
+            "floatingUsd",
+            "fractionA",
+          ]}
+          captions={{ fractionA: t("A 比例%") }}
+          formatCell={(k, v) =>
+            k === "fractionA"
+              ? (Number(v) * 100).toFixed(2) + "%"
+              : reportNumber(k, v)
+          }
+          loading={cores.loading}
+        />
       </div>
-      <Failure error={data.error ?? history.error} />
+    );
+  }
+  return (
+    <div className="balance-report dealer-risk nop-report">
+      <div className="balance-heading">
+        <h1>{t("NOP 监控")}</h1>
+        <span>{t("A-book 应对冲量 对比 LP 端净持仓（按 core 品种）")}</span>
+      </div>
+      <div className="panel balance-filters">
+        <p>
+          {t(
+            "A-book 应对冲量（有符号原始单位，按 core 品种汇总）对比在 LP 端的净持仓。Diff = A-Book应对冲 − ΣLP（0 = 完全对冲）。超容差的行高亮，⚠ 标记尚未映射到 core 品种的 LP 品种。",
+          )}
+        </p>
+        <p>
+          {t(
+            "主表、LP 卡和映射提示按整个 broker 汇总。组别和 A/B Book 筛选仅应用于展开行里的「A-book 对冲持仓」明细。",
+          )}
+        </p>
+        <div className="balance-filter-line">
+          <BalanceGroups
+            label="对冲持仓明细筛选"
+            groups={groupOptions.data?.groups ?? []}
+            selected={groups}
+            change={setGroups}
+            retry={groupOptions.reload}
+            readProfiles={readProfiles}
+            writeProfiles={writeProfiles}
+          />
+          <BookFilter value={book} change={setBook} />
+          <label className="report-layout-switch">
+            <Switch
+              checked={auto}
+              size="small"
+              onChange={setAuto}
+              aria-label={t("自动刷新")}
+            />
+            {t("自动刷新（每 1 分钟）")}
+          </label>
+          <Button onClick={refresh}>{t("立即刷新")}</Button>
+          <Button href={apiUrl(root + "/overview.csv")}>
+            ⬇ {t("导出 CSV")}
+          </Button>
+          <div ref={setToolbar} />
+        </div>
+      </div>
+      <Failure
+        error={main.error ?? cores.error ?? lps.error ?? mapping.error}
+        retry={refresh}
+      />
+      {Object.keys(notices).length > 0 && (
+        <div className="nop-notices">
+          {Object.entries(notices)
+            .sort(([a], [b]) => b.localeCompare(a))
+            .map(([k, count], i) => (
+              <Fragment key={k}>
+                {i > 0 && " · "}
+                {count}{" "}
+                {t(
+                  k === "unmapped_dormant"
+                    ? "个休眠未映射 LP 品种（30 天无活动）—— 仅提示。"
+                    : k === "mapped_other_lpkey"
+                      ? "个品种映射在另一 lp_key 下（lp_key 分裂）—— 仅提示。"
+                      : k,
+                )}
+              </Fragment>
+            ))}
+        </div>
+      )}
       <ReportLayout
         name="demo-nop"
+        toolbarTarget={toolbar}
         panels={[
           {
             id: "kpi",
-            fitSummary: true,
-            title: t("汇总"),
+            title: "",
             width: 12,
-            height: 3,
-            content: (
-              <Kpis
-                items={[
-                  ["核心品种", rows.length],
-                  ["流动性提供商", lpNames.length],
-                  ["超出容差", rows.filter((r) => r.highlighted).length],
-                  ["独立品种", rows.filter((r) => r.standalone).length],
-                ]}
-              />
-            ),
+            height: 4,
+            fitSummary: true,
+            content: <LpCards rows={lps.data ?? []} />,
           },
           {
             id: "table",
-            title: t("对冲差额明细"),
+            title: t("按 core 品种的 NOP"),
+            headerAction: (
+              <small>
+                {rows.length} {t("个 core 品种")}
+              </small>
+            ),
             width: 8,
-            height: 12,
+            height: 17,
             content: (
               <ResultTable
-                formatCell={(key, value) => {
-                  if (lpNames.includes(key) || key === "sweepUnits")
-                    return typeof value === "number" && value !== 0 ? signedValue(value) : "—";
-                  return reportNumber(key, value);
-                }}
-                expansion={{
-                  field: "coreSymbol",
-                  render: (row) => <NopDetails row={row} />,
-                  onOpen: (row) => select(String(row.coreSymbol)),
-                }}
-                rows={expanded}
+                rows={rows}
                 fields={[
                   "coreSymbol",
                   "expectedAUnits",
-                  ...lpNames,
+                  ...names,
                   "diffUnits",
                   "sweepUnits",
                   "serverNetUnits",
                 ]}
-                loading={data.loading}
-                preferenceKey="nop-positions"
+                captions={{
+                  coreSymbol: t("Core 品种"),
+                  expectedAUnits: t("A-Book应对冲"),
+                  diffUnits: t("Diff = A-Book应对冲 − ΣLP"),
+                  sweepUnits: "Sweep",
+                  serverNetUnits: t("全服净（所有服务器）"),
+                }}
+                loading={main.loading}
+                rowClassName={(r) => (r.highlighted ? "nop-exceeds" : "")}
+                expansion={{
+                  field: "coreSymbol",
+                  render: detail,
+                  onOpen: (r) => setCore(String(r.coreSymbol)),
+                }}
+                formatCell={(k, v, r) => {
+                  if (k === "diffUnits" && r.sweepUnits)
+                    return (
+                      <>
+                        {reportNumber(k, v)} <small>↺sweep</small>
+                      </>
+                    );
+                  if (k === "coreSymbol")
+                    return (r.standalone ? "⚠ " : "") + String(v);
+                  if (names.includes(k) || k === "sweepUnits")
+                    return typeof v === "number" && v !== 0
+                      ? signedValue(v)
+                      : "—";
+                  return reportNumber(k, v);
+                }}
               />
             ),
           },
           {
             id: "spark",
-            title: t("对冲差额历史") + " · " + core,
+            title: t("Diff 历史"),
+            headerAction: <small>{core || t("点击某个 core 行")}</small>,
             width: 4,
-            height: 12,
-            content: hist.length ? (
+            height: 17,
+            content: selected.length ? (
               <FinanceSeries
-                title={t("对冲差额历史")}
-                labels={hist.map((r) => String(r.ts))}
-                series={["expectedAUnits", "lpTotalUnits", "diffUnits"].map(
-                  (k, i) => ({
-                    name: t(["预期对冲", "LP 净仓", "差额"][i]),
-                    values: hist.map((r) => Number(r[k])),
-                    color: ["#508bff", "#18c988", "#f59e0b"][i],
-                    line: true,
-                  }),
+                title={t("Diff 历史")}
+                labels={selected.map((r) =>
+                  String(r.ts).slice(5, 16).replace("T", " "),
                 )}
+                series={[
+                  {
+                    name: "Diff",
+                    values: selected.map((r) => Number(r.diffUnits)),
+                    color: "#f3ad49",
+                    line: true,
+                  },
+                ]}
               />
             ) : (
-              <Tag>{t("该次查询没有记录")}</Tag>
+              <p>{t("点击某个 core 行")}</p>
             ),
           },
         ]}
       />
-    </>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ interface Profile {
 
 export default function BalanceGroups({
   groups,
+  label = "组别筛选",
   error,
   retry,
   selected,
@@ -20,6 +21,7 @@ export default function BalanceGroups({
   writeProfiles,
 }: {
   groups: string[];
+  label?: string;
   error?: string;
   retry: () => void;
   selected: string[];
@@ -56,7 +58,7 @@ export default function BalanceGroups({
   }
   return (
     <div className="balance-group-field">
-      <span>{t("组别筛选")}</span>
+      <span>{t(label)}</span>
       <div>
         <Popover
           trigger="click"

@@ -7,7 +7,7 @@ export const groups = [
       ["hub-risk", t("风险总览")],
       ["hub-currency", t("货币敞口")],
       ["hub-symrisk", t("品种风险")],
-      ["hub-nop", t("净敞口监控")],
+      ["hub-nop", t("NOP 监控")],
       ["liquidity", t("流动性提供商")],
     ],
   },
@@ -31,7 +31,7 @@ export const groups = [
       ["hub-balance", t("余额变化")],
       ["mt5-orders", t("当前挂单")],
       ["mt5-deals", t("成交明细")],
-      ["hub-abadmin", t("A/B 路由记录")],
+      ["hub-abadmin", t("A/B 路由管理")],
     ],
   },
   {

@@ -1,5 +1,9 @@
 import TradingPageTitle from "./components/TradingPageTitle";
 import BalanceReport from "./pages/analytics/BalanceReport";
+import DealerRouting from "./pages/analytics/DealerRouting";
+import DealerPeriodReport from "./pages/analytics/DealerPeriodReport";
+import DealerSymbolRisk from "./pages/analytics/DealerSymbolRisk";
+import NopOverview from "./pages/analytics/NopOverview";
 import ClientOverview from "./pages/analytics/ClientOverview";
 import type { Rule, RuleSchema } from "./api/types";
 import { TradingReportContext } from "./components/Results";
@@ -383,6 +387,14 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
             <LiveEndOfDay />
           ) : mode === "live" && liveReports[route] ? (
             <LiveReport key={route} dataset={route} />
+          ) : mode === "demo" && route === "hub-abadmin" ? (
+            <DealerRouting editable={session.permissions.includes("ROUTING_WRITE")} />
+          ) : mode === "demo" && route === "hub-nop" && !routeSearch ? (
+            <NopOverview readProfiles={session.permissions.includes("SETTING_READ")} writeProfiles={session.permissions.includes("SETTING_WRITE")} />
+          ) : mode === "demo" && route === "hub-symrisk" && !routeSearch ? (
+            <DealerSymbolRisk readProfiles={session.permissions.includes("SETTING_READ")} writeProfiles={session.permissions.includes("SETTING_WRITE")} />
+          ) : mode === "demo" && ["hub-sympnl","hub-recent","hub-country"].includes(route) && !routeSearch ? (
+            <DealerPeriodReport key={route} kind={route === "hub-country" ? "country" : route === "hub-recent" ? "recent" : "symbol"} readProfiles={session.permissions.includes("SETTING_READ")} writeProfiles={session.permissions.includes("SETTING_WRITE")} />
           ) : mode === "demo" && route === "hub-clients" && !routeSearch ? (
             <ClientOverview readProfiles={session.permissions.includes("SETTING_READ")} writeProfiles={session.permissions.includes("SETTING_WRITE")} />
           ) : mode === "demo" && titles[route] ? (

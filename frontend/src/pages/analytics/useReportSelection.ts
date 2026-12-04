@@ -49,4 +49,9 @@ export function useReportSelection(
 }
 
 export const selectionLabel = (query: Record<string, string>) =>
-  Object.values(query).filter(Boolean).join(" · ") || t("全部");
+  Object.entries(query)
+    .map(([key, value]) =>
+      key === "book" && value.toLowerCase() === "hybrid" ? "Hybrid" : value,
+    )
+    .filter(Boolean)
+    .join(" · ") || t("全部");

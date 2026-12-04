@@ -34,7 +34,9 @@ export function ScopeFields({
             value: v,
             label: v
               ? index === 2
-                ? v.toLowerCase() === "hybrid" ? "Hybrid" : v.toUpperCase()
+                ? v.toLowerCase() === "hybrid"
+                  ? "Hybrid"
+                  : v.toUpperCase()
                 : v
               : t(["全服务器", "全部账户组", "全部分仓"][index]),
             disabled: !keys.has(replace(v)),

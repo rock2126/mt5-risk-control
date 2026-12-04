@@ -8,6 +8,7 @@ import {
   InputNumber,
   Modal,
   Popconfirm,
+  Select,
   Space,
   Table,
   Tabs,
@@ -45,8 +46,40 @@ const dimensions = [
   ["securityPattern", "品种类别掩码"],
   ["symbolPattern", "品种掩码"],
 ] as const;
-export default function Routing({ editable }: { editable: boolean }) {
+export default function Routing({
+  editable,
+  dealer = false,
+}: {
+  editable: boolean;
+  dealer?: boolean;
+}) {
   const data = useResource<Version[]>(root);
+  const serverOptions = useResource<{ servers: string[] }>(
+    "/reports/hub-balance/options",
+  );
+  const serverField = (
+    <Select
+      allowClear
+      showSearch
+      aria-label={t("服务器")}
+      placeholder={t("全部服务器")}
+      style={{ minWidth: 155 }}
+      popupMatchSelectWidth={false}
+      options={[
+        { value: "", label: t("全部服务器") },
+        ...Array.from(
+          new Set([
+            ...(serverOptions.data?.servers ?? []),
+            ...(data.data ?? [])
+              .map((v) => v.rule.server)
+              .filter((s): s is string => !!s),
+          ]),
+        )
+          .sort()
+          .map((value) => ({ value, label: value })),
+      ]}
+    />
+  );
   const [editing, setEditing] = useState<Partial<Version>>(),
     [historyId, setHistoryId] = useState<number>();
   const history = useResource<Version[]>(
@@ -97,12 +130,56 @@ export default function Routing({ editable }: { editable: boolean }) {
       message.error(messageOf(e));
     }
   }
+  const ruleForm = (
+    <Form
+      key={editing?.id ?? "new"}
+      className={dealer && !editing ? "routing-create" : undefined}
+      layout={dealer && !editing ? "inline" : "vertical"}
+      initialValues={
+        editing?.rule
+          ? { ...editing?.rule, fractionA: editing?.rule.fractionA * 100 }
+          : { enabled: true, priority: 10, fractionA: 100 }
+      }
+      onFinish={save}
+    >
+      <Form.Item
+        name="priority"
+        label={t("优先级")}
+        rules={[{ required: true }]}
+      >
+        <InputNumber precision={0} />
+      </Form.Item>
+      <Form.Item name="profileLabel" label={t("配置名称")}>
+        <Input maxLength={160} />
+      </Form.Item>
+      <Form.Item name="login" label={t("账号")}>
+        <InputNumber min={1} precision={0} />
+      </Form.Item>
+      {dimensions.map(([key, label]) => (
+        <Form.Item name={key} label={t(label)} key={key}>
+          {key === "server" ? serverField : <Input maxLength={150} />}
+        </Form.Item>
+      ))}
+      <Form.Item name="fractionA" label="A-Book %" rules={[{ required: true }]}>
+        <InputNumber min={0} max={100} />
+      </Form.Item>
+      <Form.Item name="note" label={t("备注")}>
+        <Input.TextArea maxLength={1000} />
+      </Form.Item>
+      <Form.Item name="enabled" valuePropName="checked">
+        <Checkbox>{t("启用")}</Checkbox>
+      </Form.Item>
+      <Button htmlType="submit" type="primary" loading={busy}>
+        {t(dealer && !editing ? "新增规则" : "保存")}
+      </Button>
+    </Form>
+  );
   const ruleTable = (
     <>
       <div className="table-toolbar">
-        {editable && (
+        {editable && !dealer && (
           <Button type="primary" onClick={() => setEditing({})}>
-            {t("新增分仓规则")}
+            {t(dealer ? "新增规则" : "新增分仓规则")}
           </Button>
         )}
       </div>
@@ -114,20 +191,47 @@ export default function Routing({ editable }: { editable: boolean }) {
         size="small"
         columns={[
           { title: t("优先级"), dataIndex: ["rule", "priority"] },
-          { title: t("配置名称"), dataIndex: ["rule", "profileLabel"] },
-          { title: t("账号"), dataIndex: ["rule", "login"] },
-          ...dimensions.map(([key, label]) => ({
-            title: t(label),
-            dataIndex: ["rule", key],
-          })),
-          {
-            title: "A-Book %",
-            render: (_, r) => String(r.rule.fractionA * 100) + "%",
-          },
-          {
-            title: t("启用"),
-            render: (_, r) => t(r.rule.enabled ? "是" : "否"),
-          },
+          ...(dealer
+            ? [
+                {
+                  title: "Scope",
+                  render: (_: unknown, v: Version) =>
+                    [
+                      v.rule.server,
+                      v.rule.login,
+                      v.rule.groupPattern,
+                      v.rule.securityPattern,
+                      v.rule.symbolPattern,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || t("全部"),
+                },
+                {
+                  title: "A %",
+                  render: (_: unknown, v: Version) =>
+                    Number((v.rule.fractionA * 100).toFixed(2)) + "%",
+                },
+                { title: "Profile", dataIndex: ["rule", "profileLabel"] },
+                { title: t("备注"), dataIndex: ["rule", "note"] },
+              ]
+            : [
+                { title: t("配置名称"), dataIndex: ["rule", "profileLabel"] },
+                { title: t("账号"), dataIndex: ["rule", "login"] },
+                ...dimensions.map(([key, label]) => ({
+                  title: t(label),
+                  dataIndex: ["rule", key],
+                })),
+                {
+                  title: "A-Book %",
+                  render: (_: unknown, r: Version) =>
+                    String(r.rule.fractionA * 100) + "%",
+                },
+                {
+                  title: t("启用"),
+                  render: (_: unknown, r: Version) =>
+                    t(r.rule.enabled ? "是" : "否"),
+                },
+              ]),
           {
             title: t("操作"),
             render: (_, r) => (
@@ -173,7 +277,9 @@ export default function Routing({ editable }: { editable: boolean }) {
           ["symbol", "品种"],
         ].map(([key, label]) => (
           <Form.Item name={key} label={t(label)} key={key}>
-            {key === "login" ? (
+            {key === "server" ? (
+              serverField
+            ) : key === "login" ? (
               <InputNumber min={1} precision={0} />
             ) : (
               <Input />
@@ -181,7 +287,7 @@ export default function Routing({ editable }: { editable: boolean }) {
           </Form.Item>
         ))}
         <Button htmlType="submit" type="primary">
-          {t("测试匹配")}
+          {t(dealer ? "试算" : "测试匹配")}
         </Button>
       </Form>
       {match && (
@@ -197,12 +303,31 @@ export default function Routing({ editable }: { editable: boolean }) {
   return (
     <>
       <Failure error={data.error} retry={data.reload} />
-      <Tabs
-        items={[
-          { key: "rules", label: t("分仓规则"), children: ruleTable },
-          { key: "preview", label: t("规则匹配测试"), children: previewForm },
-        ]}
-      />
+      {dealer ? (
+        <>
+          {editable && (
+            <section className="panel routing-block">
+              <h2>{t("新增路由规则")}</h2>
+              {!editing && ruleForm}
+            </section>
+          )}
+          <section className="panel routing-block">
+            <h2>{t("路由试算器")}</h2>
+            {previewForm}
+          </section>
+          <section className="panel routing-block">
+            <h2>{t("STP 路由规则")}</h2>
+            {ruleTable}
+          </section>
+        </>
+      ) : (
+        <Tabs
+          items={[
+            { key: "rules", label: t("分仓规则"), children: ruleTable },
+            { key: "preview", label: t("规则匹配测试"), children: previewForm },
+          ]}
+        />
+      )}
       {editing && (
         <Modal
           open
@@ -210,50 +335,7 @@ export default function Routing({ editable }: { editable: boolean }) {
           onCancel={() => setEditing(undefined)}
           footer={null}
         >
-          <Form
-            layout="vertical"
-            initialValues={
-              editing.rule
-                ? { ...editing.rule, fractionA: editing.rule.fractionA * 100 }
-                : { enabled: true, priority: 10, fractionA: 100 }
-            }
-            onFinish={save}
-          >
-            <Form.Item
-              name="priority"
-              label={t("优先级")}
-              rules={[{ required: true }]}
-            >
-              <InputNumber precision={0} />
-            </Form.Item>
-            <Form.Item name="profileLabel" label={t("配置名称")}>
-              <Input maxLength={160} />
-            </Form.Item>
-            <Form.Item name="login" label={t("账号")}>
-              <InputNumber min={1} precision={0} />
-            </Form.Item>
-            {dimensions.map(([key, label]) => (
-              <Form.Item name={key} label={t(label)} key={key}>
-                <Input maxLength={150} />
-              </Form.Item>
-            ))}
-            <Form.Item
-              name="fractionA"
-              label="A-Book %"
-              rules={[{ required: true }]}
-            >
-              <InputNumber min={0} max={100} />
-            </Form.Item>
-            <Form.Item name="note" label={t("备注")}>
-              <Input.TextArea maxLength={1000} />
-            </Form.Item>
-            <Form.Item name="enabled" valuePropName="checked">
-              <Checkbox>{t("启用")}</Checkbox>
-            </Form.Item>
-            <Button htmlType="submit" type="primary" loading={busy}>
-              {t("保存")}
-            </Button>
-          </Form>
+          {ruleForm}
         </Modal>
       )}
       <Modal

@@ -14,7 +14,7 @@ const compact = new Intl.NumberFormat("en-US", {
 const signedUsd = new Set([
   "pnlUsd", "pnlA", "pnlB", "todayPnlUsd", "intervalPnlUsd", "profitUsd",
   "floatingUsd", "dayPnlUsd", "realisedUsd", "floatingChangeUsd", "unrealisedUsd",
-  "dayTotalUsd", "depositUsd", "withdrawUsd", "withdrawalUsd", "netDepositUsd", "netUsd",
+  "anchorFloatingUsd","aInterval","aRealised","lpPnl","residual","dayTotalUsd", "depositUsd", "withdrawUsd", "withdrawalUsd", "netDepositUsd", "netUsd",
 ]);
 const signedLots = new Set(["netVolume", "netLots", "profitPerMm", "dpm",
   "expectedAUnits", "serverNetUnits", "diffUnits", "sweepUnits", "clientNetUnits"]);
