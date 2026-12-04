@@ -1,6 +1,8 @@
-import { Button, Form, Input, Select } from "antd";
+import { Button } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import AlertRuleName from "./AlertRuleName";
 import type { RuleSchema, Source } from "../api/types";
-import { priorities, queues } from "../catalog";
+import { queues } from "../catalog";
 import { t } from "../i18n/locale";
 
 export type AlertSearch = Record<string, string>;
@@ -41,104 +43,67 @@ export function readAlertSearch(search: string): AlertSearch {
 }
 type Props = {
   values: AlertSearch;
-  status: string;
   sources: Source[];
   rules: RuleSchema[];
-  onSearch: (values: AlertSearch, status: string) => void;
+  onChange: (key: string, value: string) => void;
+  onReset: () => void;
+  onSearch: () => void;
 };
 export default function AlertFilters({
   values,
-  status,
   sources,
   rules,
+  onChange,
+  onReset,
   onSearch,
 }: Props) {
-  const [form] = Form.useForm();
-  const options = (labels: Record<string, string>) =>
-    Object.entries(labels).map(([value, label]) => ({ value, label }));
+  function select(key: string, label: string, all: string, choices: [string, string][]) {
+    return (
+      <label className="alert-filter-field">
+        <span>{t(label)}</span>
+        <select aria-label={t(label)} value={values[key] || ""}
+          onChange={(e) => onChange(key, e.target.value)}>
+          <option value="">{t(all)}</option>
+          {choices.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+        </select>
+      </label>
+    );
+  }
+  function input(key: string, label: string, type = "text") {
+    return (
+      <label className="alert-filter-field">
+        <span>{t(label)}</span>
+        <input type={type} aria-label={t(label)} autoComplete="off" value={values[key] || ""}
+          min={key === "before" ? values.after : undefined}
+          max={key === "after" ? values.before : undefined}
+          inputMode={key === "alertId" ? "numeric" : undefined}
+          step={type === "datetime-local" && (values[key]?.length ?? 0) > 16 ? 1 : undefined}
+          pattern={key === "alertId" ? "[0-9]+" : undefined}
+          onChange={(e) => onChange(key, e.target.value)} />
+      </label>
+    );
+  }
   return (
-    <Form
-      form={form}
-      layout="vertical"
-      initialValues={{ ...values, status }}
-      className="alert-filters dashboard-card"
-      onFinish={({ status, ...filters }) =>
-        onSearch(
-          Object.fromEntries(
-            Object.entries(filters)
-              .filter(([, v]) => v != null && String(v).trim())
-              .map(([k, v]) => [k, String(v).trim()]),
-          ),
-          status ?? "",
-        )
-      }
-    >
-      <Form.Item name="product" label={t("产品")}>
-        <Select
-          allowClear
-          options={options({ RG: t("风控中心"), HUB: t("交易中心") })}
-        />
-      </Form.Item>
-      <Form.Item name="source" label={t("数据源")}>
-        <Select
-          allowClear
-          options={sources.map((s) => ({ value: String(s.id), label: s.name }))}
-        />
-      </Form.Item>
-      <Form.Item name="ruleType" label={t("规则类型")}>
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          options={rules.map((r) => ({
-            value: String(r.type),
-            label: t(r.nameZh),
-          }))}
-        />
-      </Form.Item>
-      <Form.Item name="status" label={t("状态")}>
-        <Select options={options({ "": t("全部状态"), ...queues })} />
-      </Form.Item>
-      <Form.Item name="platform" label={t("平台")}>
-        <Select
-          allowClear
-          options={[...new Set(sources.map((s) => s.platform))].map(
-            (value) => ({ value, label: value }),
-          )}
-        />
-      </Form.Item>
-      <Form.Item name="after" label={t("开始时间（UTC+0）")}>
-        <Input type="datetime-local" step="1" />
-      </Form.Item>
-      <Form.Item name="before" label={t("截止时间（UTC+0）")}>
-        <Input type="datetime-local" step="1" />
-      </Form.Item>
-      <Form.Item name="login" label={t("交易账号")}>
-        <Input allowClear />
-      </Form.Item>
-      <Form.Item name="alertId" label={t("告警 ID")}>
-        <Input type="number" min={1} />
-      </Form.Item>
-      <Form.Item name="ruleName" label={t("规则名称")}>
-        <Input allowClear />
-      </Form.Item>
-      <Form.Item name="priority" label={t("优先级")}>
-        <Select allowClear options={options(priorities)} />
-      </Form.Item>
-      <Form.Item name="symbol" label={t("品种")}>
-        <Input allowClear />
-      </Form.Item>
-      <Form.Item name="keyword" label={t("摘要或账号")}>
-        <Input allowClear />
-      </Form.Item>
-      <div className="alert-filter-actions">
-        <Button aria-label={t("重置")} onClick={() => onSearch({}, "pending")}>
-          {t("重置")}
-        </Button>
-        <Button type="primary" htmlType="submit">
-          {t("查询")}
-        </Button>
+    <form className="alert-filters dashboard-card" onSubmit={(e) => { e.preventDefault(); onSearch(); }}>
+      {select("product", "产品", "全部产品", [["HUB", "HUB"], ["RG", "RG"]])}
+      {select("source", "数据源", "全部数据源", sources.map(s => [String(s.id), s.name + " (" + s.platform + ")"]))}
+      {select("ruleType", "规则类型", "全部类型", rules.map(r => [String(r.type), t(r.nameZh)]))}
+      {select("status", "状态", "全部状态", Object.entries(queues))}
+      {select("platform", "平台", "", [["MT4", "MT4"], ["MT5", "MT5"]])}
+      {input("after", "开始时间（UTC+0）", "datetime-local")}
+      {input("before", "截止时间（UTC+0）", "datetime-local")}
+      {input("login", "交易账号")}
+      {input("alertId", "告警 ID")}
+      <div className="alert-filter-field">
+        <span>{t("规则名称")}</span>
+        <AlertRuleName value={values.ruleName || ""} onChange={(value) => onChange("ruleName", value)}
+          product={values.product} sourceId={values.source} ruleType={values.ruleType} />
       </div>
-    </Form>
+      {select("priority", "优先级", "全部优先级", [["high", t("高")], ["medium", t("中")], ["low", t("低")]])}
+      <div className="alert-filter-actions">
+        <Button aria-label={t("重置")} onClick={onReset}>{t("重置")}</Button>
+        <Button type="primary" icon={<SearchOutlined />} htmlType="submit" aria-label={t("查询")}>{t("查询")}</Button>
+      </div>
+    </form>
   );
 }

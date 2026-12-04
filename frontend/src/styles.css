@@ -265,6 +265,14 @@ h3 {
   overflow: auto;
 }
 
+.report-layout-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
 .layout-toolbar {
   display: flex;
   justify-content: flex-end;

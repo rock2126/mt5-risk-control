@@ -43,10 +43,6 @@ const cards = [
   },
   { id: "count", kinds: [], label: "总笔数" },
 ];
-export const balanceCardIds = cards.map((card) => card.id);
-export const balanceCardTitles = cards.map(
-  (card) => t(card.label) + (card.id === "count" ? "" : " (USD)")
-);
 const decimal = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -70,14 +66,27 @@ function entryCount(n: number) {
     : countFormat.format(n) + (n === 1 ? " entry" : " entries");
 }
 
-export function BalanceCards({
+export function BalanceCards({ totals }: { totals?: CashFlow[] }) {
+  return (
+    <div
+      className="balance-kpis panel-handle"
+      role="group"
+      aria-label={t("汇总")}
+    >
+      {cards.map((metric) => (
+        <BalanceMetric key={metric.id} metric={metric} totals={totals} />
+      ))}
+    </div>
+  );
+}
+
+function BalanceMetric({
+  metric,
   totals,
-  card,
 }: {
+  metric: (typeof cards)[number];
   totals?: CashFlow[];
-  card: number;
 }) {
-  const metric = cards[card];
   const count = metric.id === "count";
   const rows = (totals ?? []).filter(
     (r) => count || metric.kinds.includes(r.kind)
@@ -98,7 +107,15 @@ export function BalanceCards({
     detail = t("缺少汇率的流水") + " · " + entryCount(unconverted);
   else if (metric.id === "withdraw") detail += " · " + t("不含提现审核退款");
   return (
-    <div className="balance-metric" data-tone={tone}>
+    <div
+      className="balance-metric"
+      data-balance-card={metric.id}
+      data-tone={tone}
+    >
+      <h2>
+        {t(metric.label)}
+        {!count && " (USD)"}
+      </h2>
       <strong title={available && !count ? usd.format(sum) : undefined}>
         {available
           ? count
@@ -106,7 +123,7 @@ export function BalanceCards({
             : compactUsd.format(sum)
           : "—"}
       </strong>
-      <small>{totals ? detail : "—"}</small>
+      <small title={totals ? detail : undefined}>{totals ? detail : "—"}</small>
     </div>
   );
 }

@@ -2,14 +2,13 @@ import { t } from "../i18n/locale";
 import {
   App,
   Button,
-  Segmented,
   Popconfirm,
   Pagination,
   Space,
   Table,
   Tag,
 } from "antd";
-import AlertFilters, { readAlertSearch } from "../components/AlertFilters";
+import AlertFilters, { readAlertSearch, type AlertSearch } from "../components/AlertFilters";
 import { CheckOutlined, CloseOutlined, EyeOutlined } from "@ant-design/icons";
 import { useEffect, useState } from "react";
 import { messageOf, useResource, write } from "../api/client";
@@ -34,7 +33,11 @@ export default function Alerts({
       : "pending";
   });
   const [filters, setFilters] = useState(() => readAlertSearch(search));
-  const [filterVersion, setFilterVersion] = useState(0);
+  const [draft, setDraft] = useState<AlertSearch>(() => ({
+    ...filters,
+    status: new URLSearchParams(search).has("status") ? status : "",
+  }));
+  const queue = status === "ignored" ? "" : status;
   const sources = useResource<Source[]>("/sources/options");
   const schemas = useResource<RuleSchema[]>("/rules/schemas");
   const query = new URLSearchParams({ ...filters, status });
@@ -94,11 +97,27 @@ export default function Alerts({
       });
     }
   }
-  function apply(filters: Record<string, string>, status: string) {
-    setStatus(status);
-    setFilters(filters);
+  function apply(next: AlertSearch, nextStatus: string) {
+    if (new URLSearchParams({ ...next, status: nextStatus }).toString() === query.toString() && page === 1) list.reload();
+    setStatus(nextStatus);
+    setFilters(next);
     setPage(1);
-    setFilterVersion((v) => v + 1);
+  }
+  function searchDraft(nextStatus = draft.status || queue) {
+    const { status: _status, ...inputs } = draft;
+    const cleaned = Object.fromEntries(
+      Object.entries(inputs).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v),
+    );
+    apply(cleaned, nextStatus);
+  }
+  function reset() {
+    setDraft({});
+    setLinkClosed(true);
+    apply({}, "pending");
+  }
+  function selectQueue(value: string) {
+    setDraft((current) => ({ ...current, status: "" }));
+    searchDraft(value);
   }
   return (
     <div className="console-alerts">
@@ -107,26 +126,23 @@ export default function Alerts({
         <span>{t("查看引擎触发的告警及处理状态")}</span>
       </div>
       <AlertFilters
-        key={filterVersion}
-        values={filters}
-        status={status}
+        values={draft}
         sources={sources.data ?? []}
         rules={schemas.data ?? []}
-        onSearch={apply}
+        onChange={(key, value) => setDraft(current => ({ ...current, [key]: value }))}
+        onReset={reset}
+        onSearch={searchDraft}
       />
       <section className="dashboard-card alert-results">
         <div className="alert-toolbar">
-          <Segmented
-            aria-label={t("告警状态")}
-            value={status}
-            onChange={(v) => apply(filters, String(v))}
-            options={Object.entries({ ...queues, "": t("全部状态") }).map(
-              ([value, label]) => ({
-                value,
-                label: counts(value).toLocaleString() + " " + label,
-              }),
-            )}
-          />
+          <div className="alert-queue-tabs" role="group" aria-label={t("告警状态")}>
+            {["pending", "viewed", "handled", ""].map((value) => (
+              <button key={value} type="button" aria-pressed={queue === value}
+                onClick={() => selectQueue(value)}>
+                <strong>{counts(value).toLocaleString()}</strong> {value ? queues[value] : t("全部")}
+              </button>
+            ))}
+          </div>
           <Space wrap>
             <Button size="small" onClick={list.reload}>
               {t("刷新")}

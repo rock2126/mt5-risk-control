@@ -1,11 +1,77 @@
 import assert from "node:assert/strict";
 
+export async function verifyAlertFilters(page, origin) {
+  await page.goto(origin + "/?mode=demo#/alerts");
+  const form = page.locator(".alert-filters");
+  const tabs = page.getByRole("group", { name: "告警状态" });
+  const rules = form.getByRole("combobox", { name: "规则名称", exact: true });
+  const status = form.getByLabel("状态", { exact: true });
+  const selectedTab = tabs.locator('[aria-pressed="true"]');
+  const search = form.getByRole("button", { name: "查询" });
+  async function run(action, selectedStatus, ruleName = null) {
+    const response = page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname === "/api/alerts" &&
+        url.searchParams.get("status") === selectedStatus &&
+        url.searchParams.get("ruleName") === ruleName;
+    });
+    await action.click();
+    const result = await response;
+    assert.equal(result.status(), 200);
+    return result.json();
+  }
+  await page.locator(".alert-results tbody tr[data-row-key]").first().waitFor();
+  assert.equal(await form.locator(".alert-filter-field").count(), 11);
+  assert.deepEqual(
+    await form.locator("select").evaluateAll((selects) =>
+      selects.map((s) => s.selectedOptions[0].textContent)),
+    ["全部产品", "全部数据源", "全部类型", "全部状态", "", "全部优先级"],
+  );
+  assert.equal(await tabs.getByRole("button").count(), 4);
+  assert.match(await selectedTab.innerText(), /待处理/);
+
+  const missing = "NO_MATCH_ALERT_FILTER_QA";
+  await rules.fill(missing);
+  assert.equal((await run(tabs.getByRole("button", { name: /已查看/ }), "viewed", missing)).total, 0);
+  assert.equal(await rules.inputValue(), missing);
+  await rules.fill("");
+  await status.selectOption("ignored");
+  const ignored = await run(search, "ignored");
+  assert.ok(ignored.rows.every((r) => r.status === "ignored"));
+  assert.match(await selectedTab.innerText(), /全部/);
+  const csv = page.getByRole("link", { name: "导出 CSV" });
+  assert.equal(new URL(await csv.getAttribute("href"), origin).searchParams.get("status"), "ignored");
+  await run(tabs.getByRole("button", { name: /全部/ }), "");
+  assert.equal(await status.inputValue(), "");
+  await status.selectOption("handled");
+  await run(search, "handled");
+  assert.match(await selectedTab.innerText(), /已处理/);
+  await status.selectOption("");
+  await run(search, "handled");
+
+  const options = await page.request.get(origin + "/api/alerts/rule-names?mode=demo");
+  assert.ok(options.ok());
+  const [name] = await options.json();
+  assert.ok(name);
+  await rules.fill(name);
+  await page.locator(".ant-select-dropdown:visible .ant-select-item-option-content")
+    .getByText(name, { exact: true }).click();
+  const matched = await run(tabs.getByRole("button", { name: /全部/ }), "", name);
+  assert.ok(matched.total > 0 && matched.rows.every((r) => r.ruleName.includes(name)));
+  const reset = await run(form.getByRole("button", { name: "重置" }), "pending");
+  assert.ok(reset.total > 0);
+  assert.equal(await rules.inputValue(), "");
+  assert.equal(await status.inputValue(), "");
+  assert.match(await selectedTab.innerText(), /待处理/);
+}
+
 export async function verifyAlertDetails(
   page,
   origin,
   capture,
   allowDecisions,
 ) {
+  await verifyAlertFilters(page, origin);
   for (const [mode, product, heading] of [
     ["demo", "HUB", "LP 告警"],
     ["demo", "RG", "触发规则快照"],

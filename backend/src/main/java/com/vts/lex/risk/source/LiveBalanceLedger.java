@@ -123,7 +123,7 @@ public class LiveBalanceLedger {
           String book =
               filter.book() == null || filter.book().isBlank()
                   ? "'unruled'"
-                  : groupBook(server, params);
+                  : groupBook(server, params, filter.book());
           var hasComment =
               new HashSet<>(
                   named.queryForList(
@@ -218,7 +218,7 @@ FROM (%s) deals) balance_rows
     return "TIMESTAMPADD(SECOND,-(" + seconds + "),t.TimeMsc)";
   }
 
-  private String groupBook(String server, Map<String, Object> params) {
+  private String groupBook(String server, Map<String, Object> params, String requestedBook) {
     // Book filtering classifies the current group. Account- and instrument-specific routes cannot
     // define a whole group.
     var clauses = new StringBuilder();
@@ -251,7 +251,9 @@ FROM (%s) deals) balance_rows
           .append(book)
           .append("'");
     }
-    return clauses.length() == 0 ? "'unruled'" : "CASE" + clauses + " ELSE 'unruled' END";
+    // Group routes default to B. The diagnostic "unruled" filter can still select only defaults.
+    String fallback = "unruled".equals(requestedBook) ? "'unruled'" : "'b'";
+    return clauses.length() == 0 ? fallback : "CASE" + clauses + " ELSE " + fallback + " END";
   }
 
   private static boolean any(String pattern) {

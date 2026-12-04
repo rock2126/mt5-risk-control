@@ -1,6 +1,7 @@
 import { t } from "../i18n/locale";
-import { Button, Space } from "antd";
+import { Button, Space, Switch } from "antd";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { GridStack, type GridStackWidget } from "gridstack";
 import "gridstack/dist/gridstack.min.css";
 
@@ -39,19 +40,34 @@ function savedPositions(key: string, ids: Set<string>): GridStackWidget[] {
   }
 }
 
+function LayoutSwitch({ checked, onChange }: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="report-layout-switch">
+      <Switch size="small" checked={checked} onChange={onChange} aria-label={t("编辑布局")} />
+      {t("编辑布局")}
+    </label>
+  );
+}
+
 export default function ReportLayout({
   name,
   panels,
-  editing: externalEditing,
+  toolbarTarget,
+  cellHeight = 32,
+  margin = 5,
 }: {
   name: string;
   panels: ReportPanel[];
-  editing?: boolean;
+  toolbarTarget?: HTMLElement | null;
+  cellHeight?: number;
+  margin?: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const grid = useRef<GridStack>();
-  const [localEditing, setEditing] = useState(false);
-  const editing = externalEditing ?? localEditing;
+  const [editing, setEditing] = useState(false);
   const [revision, setRevision] = useState(0);
   const layoutKey = "lex:layout:v1:" + name;
   const identity = JSON.stringify(
@@ -62,8 +78,8 @@ export default function ReportLayout({
     const instance = GridStack.init(
       {
         column: 12,
-        cellHeight: 32,
-        margin: 5,
+        cellHeight,
+        margin,
         staticGrid: true,
         handle: ".panel-handle",
         columnOpts: { breakpoints: [{ w: 720, c: 1 }] },
@@ -122,28 +138,29 @@ export default function ReportLayout({
       instance.destroy(false);
       grid.current = undefined;
     };
-  }, [layoutKey, revision, identity]);
+  }, [layoutKey, revision, identity, cellHeight, margin]);
   useLayoutEffect(() => {
     grid.current?.setStatic(!editing);
   }, [editing, revision, identity]);
+  const toolbar = (
+    <Space className={toolbarTarget ? undefined : "layout-toolbar"}>
+      <LayoutSwitch checked={editing} onChange={setEditing} />
+      {editing && (
+        <Button
+          onClick={() => {
+            localStorage.removeItem(layoutKey);
+            setEditing(false);
+            setRevision((v) => v + 1);
+          }}
+        >
+          {t("重置布局")}
+        </Button>
+      )}
+    </Space>
+  );
   return (
     <>
-      {externalEditing === undefined && (
-        <Space className="layout-toolbar">
-          <Button onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
-            {editing ? t("锁定布局") : t("编辑布局")}
-          </Button>
-          <Button
-            onClick={() => {
-              localStorage.removeItem(layoutKey);
-              setEditing(false);
-              setRevision((v) => v + 1);
-            }}
-          >
-            {t("重置布局")}
-          </Button>
-        </Space>
-      )}
+      {toolbarTarget ? createPortal(toolbar, toolbarTarget) : toolbar}
       <div
         className={"grid-stack report-layout" + (editing ? " is-editing" : "")}
         ref={container}
@@ -152,19 +169,21 @@ export default function ReportLayout({
         {panels.map((p) => {
           const body = (
             <>
-              <h2 className="panel-handle">
-                {p.icon}
-                {p.title}
-                {p.subtitle && <small>{p.subtitle}</small>}
-                {p.headerAction && (
-                  <span
-                    className="panel-action"
-                    onPointerDown={(e) => e.stopPropagation()}
-                  >
-                    {p.headerAction}
-                  </span>
-                )}
-              </h2>
+              {p.title && (
+                <h2 className="panel-handle">
+                  {p.icon}
+                  {p.title}
+                  {p.subtitle && <small>{p.subtitle}</small>}
+                  {p.headerAction && (
+                    <span
+                      className="panel-action"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      {p.headerAction}
+                    </span>
+                  )}
+                </h2>
+              )}
               {p.content}
             </>
           );

@@ -280,7 +280,7 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
       if (delta.endsWith("%") && delta !== deltas[i])
         throw Error("Risk metric change differs at " + i + ": " + deltas[i]);
     }
-    await page.getByRole("button", { name: "编辑布局" }).click();
+    await page.getByRole("switch", { name: "编辑布局" }).click();
     const panel = page.locator(".grid-stack-item").first();
     const handle = panel.locator(".ui-resizable-se");
     await panel.hover();
@@ -309,7 +309,11 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
       dimensions
     )
       throw Error("Layout persistence");
-    await page.getByRole("button", { name: "重置布局" }).click();
+    const resetLayout = page.getByRole("button", { name: "重置布局" });
+    await resetLayout.waitFor({ state: "hidden" });
+    await page.getByRole("switch", { name: "编辑布局" }).click();
+    await resetLayout.click();
+    await resetLayout.waitFor({ state: "hidden" });
     await page.getByRole("tab", { name: "汇总", exact: true }).first().click();
     await page.getByRole("button", { name: "显示列" }).click();
     await page.locator(".column-list label").first().click();

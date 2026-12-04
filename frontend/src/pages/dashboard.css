@@ -45,17 +45,7 @@
   height: 2px;
   background: linear-gradient(95deg, #508bff, #00bad6);
 }
-.stat-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #508bff22;
-  border: 1px solid #508bff45;
-  font-size: 22px;
-  margin-bottom: 12px;
-}
+
 .dashboard-stat strong {
   display: block;
   font-size: 32px;
@@ -180,16 +170,36 @@
   padding: 20px;
   margin-bottom: 16px;
 }
-.alert-filters .ant-form-item {
-  margin: 0;
-}
-.alert-filters .ant-form-item-label {
-  padding-bottom: 4px;
-}
-.alert-filters .ant-form-item-label label {
+.alert-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
+}
+.alert-filter-field > select,
+.alert-filter-field > input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background-color: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 3px 10px;
+}
+.alert-filter-field > select:focus-visible,
+.alert-filter-field > input:focus-visible {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+:root[data-theme="dark"] .alert-filter-field > input[type=datetime-local] {
+  color-scheme: dark;
 }
 .alert-filter-actions {
   grid-column: 1/-1;
@@ -205,9 +215,33 @@
   flex-wrap: wrap;
   padding: 12px 18px;
 }
-.alert-toolbar .ant-segmented {
+.alert-queue-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--panel-top);
   max-width: 100%;
   overflow-x: auto;
+}
+.alert-queue-tabs button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.alert-queue-tabs button[aria-pressed="true"] {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+.alert-queue-tabs button[aria-pressed="true"] strong {
+  color: var(--accent);
 }
 .alert-results .ant-table-thead th,
 .latest-alerts .ant-table-thead th {

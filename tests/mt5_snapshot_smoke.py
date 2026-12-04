@@ -286,6 +286,17 @@ def run():
             before = source()["lastSuccessAt"]
             eventually(lambda: source()["lastSuccessAt"] != before)
             assert alerts() == 1
+            # All account groups with no matching routing rule default to B at report time.
+            mysql("USE snapshot; INSERT INTO mt5_deals_2026(Deal,Login,Action,Profit,TimeMsc) "
+                  "VALUES(99,7,2,25,'2026-01-06 13:00:00')")
+            balance = "/reports/hub-balance/"
+            query = "?mode=live&login=7&fromAt=2026-01-06T13:00&toAt=2026-01-06T13:01&serverClock=true"
+            for book in ["b", "unruled"]:
+                scoped = query + "&book=" + book
+                assert api.request(balance + "rows" + scoped)["total"] == 1
+                assert api.request(balance + "totals" + scoped)[0]["amountUsd"] == 25
+                assert len(api.request(balance + "rows/csv" + scoped + "&layout=console")) == 2
+            assert api.request(balance + "rows" + query + "&book=a")["total"] == 0
             print(
                 "Passed: SELECT-only MT5, UTC conversion, baseline, incremental rule alert, failure rollback, restart deduplication and mode isolation"
             )

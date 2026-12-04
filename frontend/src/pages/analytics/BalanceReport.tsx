@@ -1,4 +1,4 @@
-import { Button, Input, Spin, Switch } from "antd";
+import { Button, Input, Spin } from "antd";
 import { useState } from "react";
 import { useResource } from "../../api/client";
 import { apiUrl, dataMode } from "../../api/mode";
@@ -9,8 +9,6 @@ import { t } from "../../i18n/locale";
 import {
   BalanceCards,
   BalanceDetails,
-  balanceCardIds,
-  balanceCardTitles,
   balanceKinds,
   balanceRange,
   type CashFlow,
@@ -43,8 +41,12 @@ function BalanceView({
     comment: "",
     commentNot: "",
   }));
+  const scoped = useResource<BalanceOptions>(
+    draft.server ? base + "/options?" + new URLSearchParams({ server: draft.server }) : null,
+  );
+  const groupOptions = draft.server ? scoped.data?.groups ?? [] : options.groups;
   const [applied, setApplied] = useState(draft);
-  const [editing, setEditing] = useState(false);
+  const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(1000);
   const [sort, setSort] = useState("dealTimeUtc");
@@ -68,15 +70,19 @@ function BalanceView({
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
   function run(next: BalanceFilters) {
+    const selected = new Set(next.groups);
+    const allSelected = selected.size > 0 && selected.size === groupOptions.length &&
+      groupOptions.every((group) => selected.has(group));
+    const effective = allSelected ? { ...next, groups: [] } : next;
     if (
       page === 1 &&
-      queryFor(next, dataMode() === "live").toString() === filters.toString()
+      queryFor(effective, dataMode() === "live").toString() === filters.toString()
     ) {
       totals.reload();
       rows.reload();
     }
     setPage(1);
-    setApplied(next);
+    setApplied(effective);
   }
   function select(
     key: "server" | "currency" | "kind" | "book",
@@ -148,8 +154,9 @@ function BalanceView({
           )}
           <BalanceGroups
             key={draft.server}
-            server={draft.server}
-            options={options.groups}
+            groups={groupOptions}
+            error={scoped.error}
+            retry={scoped.reload}
             selected={draft.groups}
             change={(g) => field("groups", g)}
             {...access}
@@ -177,7 +184,7 @@ function BalanceView({
               />
             </label>
           ))}
-          <Button type="primary" htmlType="submit">
+          <Button type="primary" htmlType="submit" autoInsertSpace={false}>
             {t("查询")}
           </Button>
           {presets.map((preset) => (
@@ -199,36 +206,30 @@ function BalanceView({
           >
             ⬇ {t("导出 CSV")}
           </a>
-          <label className="balance-layout-toggle">
-            <Switch
-              size="small"
-              checked={editing}
-              onChange={setEditing}
-              aria-label={t("编辑布局")}
-            />
-            {t("编辑布局")}
-          </label>
+          <div ref={setToolbarTarget} />
         </div>
       </form>
       <Failure error={totals.error} retry={totals.reload} />
       <Failure error={rows.error} retry={rows.reload} />
       <ReportLayout
         name={dataMode() + "-balance-report"}
-        editing={editing}
+        toolbarTarget={toolbarTarget}
+        cellHeight={46}
+        margin={7}
         panels={[
-          ...balanceCardIds.map((id, card) => ({
-            id,
-            title: balanceCardTitles[card],
-            width: 2,
-            height: 3,
+          {
+            id: "kpi",
+            title: "",
+            width: 12,
+            height: 4,
             fitSummary: true,
-            content: <BalanceCards totals={totals.data} card={card} />,
-          })),
+            content: <BalanceCards totals={totals.data} />,
+          },
           {
             id: "table",
             title: t("余额变化明细"),
             width: 12,
-            height: 20,
+            height: 13,
             headerAction: rows.data && (
               <span>{balanceRange(rows.data.total, page, pageSize)}</span>
             ),

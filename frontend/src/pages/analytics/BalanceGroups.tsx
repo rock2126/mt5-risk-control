@@ -3,7 +3,6 @@ import { useState } from "react";
 import { messageOf, useResource, write } from "../../api/client";
 import { Failure } from "../../components/Results";
 import { t } from "../../i18n/locale";
-import type { BalanceOptions } from "./balanceFilters";
 
 interface Profile {
   id: number;
@@ -12,15 +11,17 @@ interface Profile {
 }
 
 export default function BalanceGroups({
-  server,
-  options,
+  groups,
+  error,
+  retry,
   selected,
   change,
   readProfiles,
   writeProfiles,
 }: {
-  server: string;
-  options: string[];
+  groups: string[];
+  error?: string;
+  retry: () => void;
   selected: string[];
   change: (groups: string[]) => void;
   readProfiles: boolean;
@@ -34,10 +35,6 @@ export default function BalanceGroups({
   const [name, setName] = useState<string>();
   const [saving, setSaving] = useState(false);
   const { message } = App.useApp();
-  const scoped = useResource<BalanceOptions>(
-    server ? "/reports/hub-balance/options?" + new URLSearchParams({ server }) : null,
-  );
-  const groups = server ? (scoped.data?.groups ?? []) : options;
   const visible = groups.filter((g) =>
     g.toLowerCase().includes(term.trim().toLowerCase()),
   );
@@ -71,7 +68,7 @@ export default function BalanceGroups({
           }}
           content={
             <div className="balance-group-menu">
-              <Failure error={scoped.error} retry={scoped.reload} />
+              <Failure error={error} retry={retry} />
               <div>
                 <Button
                   type="link"

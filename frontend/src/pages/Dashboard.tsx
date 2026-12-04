@@ -89,11 +89,10 @@ export default function Dashboard({
     else setRange(next);
   }
   const metrics = [
-    ["🔔", t("今日告警"), data?.activity.todayAlerts.toLocaleString()],
-    ["⚙️", t("活跃规则"), data?.rules.toLocaleString()],
-    ["👥", t("告警账户数"), data?.activity.alertedAccounts.toLocaleString()],
+    [t("今日告警"), data?.activity.todayAlerts.toLocaleString()],
+    [t("活跃规则"), data?.rules.toLocaleString()],
+    [t("告警账户数"), data?.activity.alertedAccounts.toLocaleString()],
     [
-      "📈",
       t("告警处理率"),
       data && (data.activity.resolutionRate * 100).toFixed(1) + "%",
     ],
@@ -106,11 +105,8 @@ export default function Dashboard({
       </div>
       <Failure error={resource.error} retry={resource.reload} />
       <div className="dashboard-metrics">
-        {metrics.map(([icon, label, value], i) => (
+        {metrics.map(([label, value], i) => (
           <section className="dashboard-card dashboard-stat" key={label}>
-            <div className="stat-icon" aria-hidden="true">
-              {icon}
-            </div>
             <strong>{value ?? "—"}</strong>
             <span className="stat-label">{label}</span>
             {i === 3 && (
@@ -130,7 +126,7 @@ export default function Dashboard({
         <section className="dashboard-card">
           <div className="dashboard-panel-head">
             <h2>
-              📊 {t("告警趋势")} <Tag color="red">{t("全局视图")}</Tag>
+              {t("告警趋势")} <Tag color="red">{t("全局视图")}</Tag>
             </h2>
             <form onSubmit={apply} className="dashboard-range">
               <Input
@@ -163,7 +159,7 @@ export default function Dashboard({
         </section>
         <section className="dashboard-card">
           <div className="dashboard-panel-head">
-            <h2>🎯 {t("规则触发分布")}</h2>
+            <h2>{t("规则触发分布")}</h2>
             <span>
               {data?.period.from} ~ {data?.period.to}
             </span>
@@ -181,7 +177,7 @@ export default function Dashboard({
       </div>
       <section className="dashboard-card latest-alerts">
         <div className="dashboard-panel-head">
-          <h2>🔔 {t("最新告警")}</h2>
+          <h2>{t("最新告警")}</h2>
           {openAlerts && (
             <Button href="#/alerts?status=" type="primary" size="small">
               {t("查看全部")}

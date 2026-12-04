@@ -42,6 +42,43 @@ SELECT id,source_id AS sourceId,rule_type AS ruleType,status,priority,summary,ac
 
   public record Decision(String status, String note, long revision) {}
 
+  @GetMapping("/alerts/rule-names")
+  @Transactional(readOnly = true)
+  public List<String> ruleNames(
+      @RequestParam(required = false) String product,
+      @RequestParam(required = false) Long source,
+      @RequestParam(required = false) Integer ruleType,
+      org.springframework.security.core.Authentication user) {
+    var params = new HashMap<String, Object>();
+    params.put("mode", mode.name());
+    String scope = CompanyVisibility.current().rules();
+    if (source != null) {
+      scope += " AND source_id=:source";
+      params.put("source", source);
+    }
+    if (ruleType != null) {
+      scope += " AND rule_type=:ruleType";
+      params.put("ruleType", ruleType);
+    }
+    String names =
+        "SELECT rule_name AS name FROM alert_console WHERE data_mode=:mode" + scope;
+    if (product != null && !product.isBlank()) {
+      names += " AND product=:product";
+      params.put("product", product);
+    }
+    if ((product == null || product.isBlank() || "RG".equals(product))
+        && user.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("RULE_READ"))) {
+      names +=
+          " UNION ALL SELECT name FROM risk_rule WHERE source_id IN"
+              + " (SELECT id FROM risk_source WHERE mode=:mode)"
+              + scope;
+    }
+    return named.queryForList(
+        "SELECT DISTINCT name FROM (" + names + ") names WHERE name IS NOT NULL AND name<>''"
+            + " ORDER BY name",
+        params, String.class);
+  }
+
   @GetMapping("/alerts")
   @Transactional(readOnly = true)
   public Map<String, Object> alerts(

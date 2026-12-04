@@ -48,6 +48,8 @@ export async function verifyBalance(page, origin, capture) {
   const dates = await load(() => button(/^查\s*询$/).click(), (q) => q.get("fromAt")?.startsWith("2026-11-25T"));
   assert.ok(dates.rows.some((r) => r.amountUsd > 0) && dates.rows.some((r) => r.amountUsd < 0));
   await records.getByText(String(dates.rows[0].dealId), { exact: true }).waitFor();
+  const firstTime = dates.rows[0].dealTimeUtc.slice(0, 19).replace("T", " ");
+  assert.equal((await records.first().locator("td").first().innerText()).trim(), firstTime);
   assert.deepEqual(
     (await table.getByRole("columnheader").allInnerTexts()).map((s) => s.replace(/[▲▼▴▾↑↓\s]/g, "")),
     headers,
@@ -57,7 +59,7 @@ export async function verifyBalance(page, origin, capture) {
   const positive = await colorFor(dates.rows.find((r) => r.amountUsd > 0));
   const negative = await colorFor(dates.rows.find((r) => r.amountUsd < 0));
   assert.ok(positive[1] > positive[0] && negative[0] > negative[1]);
-  const metric = (id) => report.locator('[gs-id="' + id + '"] strong');
+  const metric = (id) => report.locator('[data-balance-card="' + id + '"] strong');
   await metric("count").filter({ hasText: dates.total.toLocaleString("en-US") }).waitFor();
   assert.equal(await report.locator(".balance-metric").count(), 9);
   await capture(page, "balance-cash-flows");
@@ -78,7 +80,7 @@ export async function verifyBalance(page, origin, capture) {
   assert.equal(await records.count(), selected.total);
   const net = selected.rows.reduce((sum, r) => sum + r.amountUsd, 0);
   const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-  await report.locator('[gs-id="net"] strong[title="' + usd.format(net) + '"]').waitFor();
+  await report.locator('[data-balance-card="net"] strong[title="' + usd.format(net) + '"]').waitFor();
   assert.equal(await metric("deposit").getAttribute("title"), usd.format(net));
   assert.equal(await metric("withdraw").getAttribute("title"), usd.format(0));
   assert.equal(await metric("internal-net").getAttribute("title"), usd.format(0));
@@ -101,4 +103,40 @@ export async function verifyBalance(page, origin, capture) {
   assert.equal(csv[0], "Time,Server,Account,Order #,Group,Type,CCY,Amount (orig),Amount (USD),Comment");
   assert.equal(csv.length, selected.total + 1);
   for (const r of selected.rows) assert.ok(csv.some((line) => line.includes('"' + r.dealId + '"')));
+
+  // A complete server selection is equivalent to the server filter alone, even
+  // when the native group names would exceed the request's count and URI limits.
+  const extraGroups = Array.from({ length: 120 }, (_, i) => "acceptance\\long-native-group-name\\trading-desk-" + i);
+  assert.ok(extraGroups.join(",").length > 4000);
+  const serverOptions = /\/api\/reports\/hub-balance\/options\?[^#]*server=/;
+  await page.route(serverOptions, async (route) => {
+    const response = await route.fetch();
+    const options = await response.json();
+    await route.fulfill({ response, json: { ...options, groups: [...options.groups, ...extraGroups] } });
+  });
+  try {
+    await page.reload();
+    await report.getByLabel("服务器", { exact: true }).selectOption("MT5-Live-01");
+    await button(/全部组别/).click();
+    await page.getByRole("checkbox", { name: extraGroups[119], exact: true }).waitFor();
+    const choices = page.locator(".balance-group-list").getByRole("checkbox");
+    const count = await choices.count();
+    await page.getByRole("button", { name: /^全\s*选$/ }).click();
+    assert.equal(await page.locator(".balance-group-list input:checked").count(), count);
+    await from.click();
+    const requests = ["rows", "totals"].map((type) => page.waitForResponse((res) => {
+      const url = new URL(res.url());
+      return url.pathname === "/api/reports/hub-balance/" + type && url.searchParams.get("server") === "MT5-Live-01";
+    }));
+    await button(/^查\s*询$/).click();
+    for (const response of await Promise.all(requests)) {
+      assert.equal(response.status(), 200);
+      assert.equal(new URL(response.url()).searchParams.has("groups"), false);
+    }
+    const exportUrl = new URL(await report.locator(".balance-export").getAttribute("href"), origin);
+    assert.equal(exportUrl.searchParams.get("server"), "MT5-Live-01");
+    assert.equal(exportUrl.searchParams.has("groups"), false);
+  } finally {
+    await page.unroute(serverOptions);
+  }
 }
