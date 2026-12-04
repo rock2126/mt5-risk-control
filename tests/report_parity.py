@@ -159,6 +159,35 @@ def run(base):
         and all(abs(a["value"]) >= abs(b["value"]) for a, b in zip(charts, charts[1:]))
     )
     assert "client-risk" in api.request("/reports/hub-account/details/sections")
+    clients = json.loads((ROOT / "reference/client-data.json").read_text())["responses"]
+    people = {p["idNumber"]: p for response in clients.values() for p in response["groups"]}
+    person = next(p for p in people.values() if len(p["accounts"]) > 1)
+    lookup = "/reports/hub-account/customers?"
+    for account in person["accounts"]:
+        query = urlencode({"q": account["login"], "server": mt5_labels(account["server"])})
+        matches = api.request(lookup + query)
+        assert [m["personId"] for m in matches] == [person["idNumber"]]
+    profile = api.request("/reports/hub-account/details/" + str(matches[0]["id"]))
+    for key in ("accounts", "summary", "positions"):
+        assert profile[key] == json.loads(mt5_labels(json.dumps(person[key])))
+    assert api.request(lookup + urlencode({"q": person["idNumber"]}))[0]["personId"] == person["idNumber"]
+    for field in ("name", "email"):
+        found = []
+        page = 1
+        while True:
+            block = api.request(lookup + urlencode({"q": person[field], "page": page}))
+            found.extend(row["personId"] for row in block[:50])
+            if len(block) <= 50:
+                break
+            page += 1
+        assert person["idNumber"] in found and len(found) == len(set(found))
+    export = api.request("/reports/hub-account/customers/csv?" + query)
+    split = export.index(["Open positions"])
+    assert [r[2] for r in export[2:split-1]] == [str(a["login"]) for a in person["accounts"]]
+    assert len(export[split+2:]) == len(person["positions"]["positions"])
+    assert api.request(lookup + urlencode({"q": account["login"], "server": "missing"})) == []
+    api.request(lookup + "q=", expected=400)
+    api.request(lookup + "q=test&mode=live", expected=404)
     sample = api.request("/reports/hub-account/details?section=client-risk")[0]
     profile = api.request("/reports/hub-account/details/" + str(sample["id"]))
     assert "markout" in profile and "stats" in profile and "routing" in profile

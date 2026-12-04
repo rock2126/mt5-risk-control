@@ -354,6 +354,14 @@ if (!password) throw Error("Set LEX_ADMIN_PASSWORD");
           await page.waitForSelector("main[data-route] h1", {
             state: "visible",
           });
+          if (area === "交易中心") {
+            assert.ok(
+              (
+                await page.locator("main .page-introduction p").innerText()
+              ).trim().length > 10,
+              label,
+            );
+          }
           if (await page.getByText("页面不存在", { exact: true }).count())
             throw Error("Missing route " + label);
         }

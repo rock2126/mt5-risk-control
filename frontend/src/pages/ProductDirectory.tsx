@@ -1,3 +1,4 @@
+import { countCategories } from "../api/productCategories";
 import { Button, Empty, Input, Select, Table } from "antd";
 import { useMemo, useState } from "react";
 import { useResource } from "../api/client";
@@ -15,37 +16,6 @@ interface Product {
   contractSize: number | null;
   currencyProfit: string | null;
 }
-interface Category {
-  path: string;
-  title: string;
-  depth: number;
-  count: number;
-}
-function countCategories(products: Product[]) {
-  const groups = new Map<string, Category>();
-  for (const product of products) {
-    let path = "";
-    (product.category || "")
-      .split("\\")
-      .filter(Boolean)
-      .forEach((title, depth) => {
-        path = path ? path + "\\" + title : title;
-        const category = groups.get(path) ?? {
-          path,
-          title,
-          depth: depth + 1,
-          count: 0,
-        };
-        category.count++;
-        groups.set(path, category);
-      });
-  }
-  return [
-    { path: "", title: t("全部品种"), depth: 0, count: products.length },
-    ...Array.from(groups.values()).sort((a, b) => a.path.localeCompare(b.path)),
-  ];
-}
-
 function Catalog({
   source,
   change,

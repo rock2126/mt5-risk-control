@@ -44,7 +44,9 @@ export default function Alerts({
       : Object.values(list.data?.queues ?? {}).reduce((sum, n) => sum + n, 0);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
-  const [selected, setSelected] = useState<AlertRow>();
+  const [picked, setPicked] = useState<AlertRow>();
+  const [linkClosed, setLinkClosed] = useState(false);
+  const link = new URLSearchParams(search);
   const [saving, setSaving] = useState<Record<number, "handled" | "ignored">>(
     {},
   );
@@ -57,6 +59,15 @@ export default function Alerts({
         size: String(size),
       }),
   );
+  const linked =
+    !linkClosed && link.get("view") === "detail"
+      ? list.data?.rows.find((row) => String(row.id) === link.get("alertId"))
+      : undefined;
+  const selected = picked ?? linked;
+  function closeDetails() {
+    setPicked(undefined);
+    setLinkClosed(true);
+  }
   useEffect(() => {
     window.addEventListener("risk-alert-created", list.reload);
     return () => window.removeEventListener("risk-alert-created", list.reload);
@@ -273,7 +284,7 @@ export default function Alerts({
                     title={t("详情")}
                     icon={<EyeOutlined />}
                     disabled={!!saving[row.id]}
-                    onClick={() => setSelected(row)}
+                    onClick={() => setPicked(row)}
                   />
                 </Space>
               ),
@@ -298,9 +309,9 @@ export default function Alerts({
           row={selected}
           editable={editable}
           schema={schemas.data?.find((s) => s.type === selected.ruleType)}
-          close={() => setSelected(undefined)}
+          close={closeDetails}
           saved={() => {
-            setSelected(undefined);
+            closeDetails();
             list.reload();
           }}
         />

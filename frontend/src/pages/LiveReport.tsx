@@ -1,3 +1,4 @@
+import TradingPageTitle from "../components/TradingPageTitle";
 import { language, t } from "../i18n/locale";
 import {
   Button,
@@ -14,7 +15,6 @@ import { useState } from "react";
 import { useResource } from "../api/client";
 import type { Page, Row } from "../api/types";
 import { accountPage, Failure, ResultTable } from "../components/Results";
-import { titles } from "../catalog";
 
 export const liveReports: Record<
   string,
@@ -57,7 +57,7 @@ export function LiveEndOfDay() {
   ];
   return (
     <>
-      <h1>{titles["hub-eodpos"]}</h1>
+      <TradingPageTitle route="hub-eodpos" />
       <Tabs
         items={views.map((view) => ({
           ...view,
@@ -131,7 +131,7 @@ export default function LiveReport({
   return (
     <>
       <div className="heading">
-        {!ledgerOnly && !embedded && <h1>{titles[dataset]}</h1>}
+        {!ledgerOnly && !embedded && <TradingPageTitle route={dataset} />}
         {hasVts ? (
           <Select
             aria-label={t("交易平台")}

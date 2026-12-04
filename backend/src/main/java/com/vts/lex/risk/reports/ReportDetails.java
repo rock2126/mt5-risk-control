@@ -18,8 +18,8 @@ public record ReportDetails(DataMode mode, JdbcTemplate jdbc, JsonValues json) {
   public List<String> sections(@PathVariable String dataset) {
     mode.require("DEMO");
     return jdbc.queryForList(
-        "SELECT DISTINCT section_name FROM demo_report_detail WHERE dataset=? ORDER BY"
-            + " section_name",
+        "SELECT DISTINCT section_name FROM demo_report_detail WHERE dataset=? AND"
+            + " section_name<>'client-profile' ORDER BY section_name",
         String.class,
         dataset);
   }

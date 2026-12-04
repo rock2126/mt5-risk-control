@@ -139,6 +139,15 @@ export async function verifyTradingCenter(page, origin, capture) {
   await customer
     .getByText(accountLink.get("server"), { exact: true })
     .waitFor();
+  await customer.locator("button.ant-table-row-expand-icon").click();
+  const ledger = page.locator("main tr.ant-table-expanded-row").first();
+  await ledger.getByRole("tab", { name: "出入金", exact: true }).click();
+  const download = new URL(
+    await ledger.getByRole("link", { name: "导出 CSV" }).getAttribute("href"),
+    origin,
+  );
+  assert.equal(download.searchParams.get("server"), accountLink.get("server"));
+  assert.equal(download.searchParams.get("login"), accountLink.get("login"));
   await page.goBack();
   await account.waitFor();
 

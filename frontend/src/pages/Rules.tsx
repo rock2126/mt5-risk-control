@@ -20,6 +20,7 @@ import RuleCard from "./RuleCard";
 import RuleEditor from "./RuleEditor";
 import RuleRecentAlerts from "./RuleRecentAlerts";
 import RuleCloneDialog from "./RuleCloneDialog";
+import { rulePurpose } from "./rulePurpose";
 import { ruleMeaning } from "./ruleMeaning";
 import "./rules.css";
 
@@ -107,13 +108,25 @@ export default function Rules({
   return (
     <>
       <div className="heading">
-        <h1>
-          {schema
-            ? language === "en"
-              ? schema.nameEn
-              : schema.nameZh
-            : t("风控规则")}
-        </h1>
+        <div className="page-introduction">
+          <div className="rule-title-line">
+            <h1>
+              {schema
+                ? language === "en"
+                  ? schema.nameEn
+                  : schema.nameZh
+                : t("风控规则")}
+            </h1>
+            {schema && (
+              <RuleHelp name={t(schema.nameZh)} text={ruleMeaning(schema)} />
+            )}
+          </div>
+          {schema && (
+            <p>
+              {rulePurpose(schema.slug) ?? ruleMeaning(schema)}
+            </p>
+          )}
+        </div>
       </div>
       <Failure error={schemas.error || sourceList.error || list.error} />
       <div className="panel">
@@ -133,9 +146,6 @@ export default function Rules({
                 label: t(s.nameZh),
               }))}
             />
-            {schema && (
-              <RuleHelp name={t(schema.nameZh)} text={ruleMeaning(schema)} />
-            )}
           </span>
           <Input
             allowClear

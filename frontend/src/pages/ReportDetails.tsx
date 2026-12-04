@@ -84,7 +84,7 @@ function DetailRows({ values }: { values: unknown[] }) {
     </>
   );
 }
-function Payload({ value }: { value: unknown }) {
+export function Payload({ value }: { value: unknown }) {
   if (Array.isArray(value)) {
     if (!value.length) return <Empty description={t("该次查询没有记录")} />;
     return <DetailRows values={value} />;

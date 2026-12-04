@@ -40,7 +40,7 @@ export default function RuleRecentAlerts({
           {
             title: t("告警 ID"),
             dataIndex: "id",
-            render: (id: number) => <a href={href + "&alertId=" + id}>{id}</a>,
+            render: (id: number) => <a href={href + "&view=detail&alertId=" + id}>{id}</a>,
           },
           ...(
             [

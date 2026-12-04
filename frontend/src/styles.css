@@ -457,3 +457,8 @@ h3 {
   .shell header { flex-wrap: wrap; height: auto; padding-block: 5px; }
   .shell header .header-actions { margin-inline-start: auto; }
 }
+
+.page-introduction { min-width: 0; }
+.page-introduction h1 { margin-bottom: 0; }
+.page-introduction p { max-width: 92ch; margin: 5px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.rule-title-line { display: flex; align-items: center; gap: 8px; }

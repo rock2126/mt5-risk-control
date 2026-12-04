@@ -82,7 +82,7 @@ export function useRiskPanels(
       width: 6,
       height: 8,
       fitSummary: true,
-      headerAction: <a href="#/alerts">{t("查看全部告警")} →</a>,
+      headerAction: <a href="#/alerts?status=">{t("查看全部告警")} →</a>,
       content: (
         <>
           <Failure error={exceptions.error} />

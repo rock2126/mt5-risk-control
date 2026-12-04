@@ -137,7 +137,7 @@ function AccountDetails({
                   history.data?.snapshot ? (
                     id
                   ) : (
-                    <a href={"#/alerts?" + query + "&alertId=" + id}>{id}</a>
+                    <a href={"#/alerts?" + query + "&view=detail&alertId=" + id}>{id}</a>
                   ),
               },
               {

@@ -10,6 +10,7 @@ import {
 } from "antd";
 import { useState } from "react";
 import { messageOf, useResource, write } from "../api/client";
+import MappingCategoryInput from "../components/MappingCategoryInput";
 import { Failure } from "../components/Results";
 import { t } from "../i18n/locale";
 
@@ -218,7 +219,9 @@ export default function SymbolCategories({ editable }: { editable: boolean }) {
               extra={t("引擎按此分类汇总订单，保存时统一转为大写。")}
               rules={[{ required: true, whitespace: true, max: 64 }]}
             >
-              <Input maxLength={64} placeholder="GOLD" />
+              <MappingCategoryInput
+                existing={(list.data ?? []).map((row) => row.category)}
+              />
             </Form.Item>
             <Form.Item
               name="priority"

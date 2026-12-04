@@ -1,3 +1,4 @@
+import TradingPageTitle from "../components/TradingPageTitle";
 import { Button, Form, Input, Pagination, Select, Tabs } from "antd";
 import { useState } from "react";
 import { useResource } from "../api/client";
@@ -57,7 +58,7 @@ export default function LiveAccount({ search }: { search: string }) {
   return (
     <>
       <div className="heading">
-        <h1>{t("客户查询")}</h1>
+        <TradingPageTitle route="hub-account" />
       </div>
       <div className="panel">
         <Form

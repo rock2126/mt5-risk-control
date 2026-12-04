@@ -75,6 +75,25 @@ def records(reference):
             )
     yield from captured.values()
 
+    # Name searches overlap. The prototype assigns the person ID to the group and can
+    # return more than one trading account, including accounts on different servers.
+    clients = json.loads((reference / "client-data.json").read_text())
+    seen = set()
+    for response in clients["responses"].values():
+        for person in response["groups"]:
+            person_id = person["idNumber"]
+            if person_id in seen:
+                continue
+            seen.add(person_id)
+            accounts = person["accounts"]
+            yield dict(
+                dataset="hub-account", section="client-profile", subject=person_id,
+                query=dict(name=person["name"], email=person["email"],
+                           logins=[str(a["login"]) for a in accounts],
+                           accounts=[f"{a['server']}:{a['login']}" for a in accounts]),
+                data=dict(person, period=dict(fromDate=clients["from"], toDate=clients["to"])),
+            )
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

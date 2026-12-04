@@ -1,3 +1,4 @@
+import TradingPageTitle from "../components/TradingPageTitle";
 import {
   App,
   Button,
@@ -63,7 +64,11 @@ export default function Liquidity({
   return (
     <>
       <div className="heading">
-        {embedded ? <h2>{t("流动性提供商")}</h2> : <h1>{t("流动性提供商")}</h1>}
+        {embedded ? (
+          <h2>{t("流动性提供商")}</h2>
+        ) : (
+          <TradingPageTitle route="liquidity" />
+        )}
         <Space>
           <Button onClick={resource.reload}>{t("刷新")}</Button>
           {editable && (

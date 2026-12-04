@@ -6,6 +6,20 @@ import java.util.List;
 import java.util.Map;
 
 enum DealerCsv {
+  CUSTOMER_ACCOUNTS(
+      "Client|Server|Account|Name|Group|Country|Currency|Balance|Credit|Equity|Floating|Margin|Free"
+          + " Margin|Margin Level|Equity (USD)|Floating (USD)|Closed P&L (range · USD)|Net P&L"
+          + " (range · USD)|Deposits (USD)|Withdrawals (USD)|Net Deposit (range · USD)",
+      "client server login name group country currency balance credit equity floating margin"
+          + " marginFree marginLevel equityUsd floatingUsd closedPnlUsd netPnlUsd depositUsd"
+          + " withdrawUsd netDepositUsd",
+      true),
+  CUSTOMER_POSITIONS(
+      "Client|Server|Account|Type|Lots|Symbol|Open Time|Open Price|S/L|T/P|Current"
+          + " Price|Swap|Floating P&L|Currency|Comment",
+      "client server login direction volume symbol openTimeUtc priceOpen priceSL priceTP"
+          + " priceCurrent swap profit currency comment",
+      true),
   SYMBOL_RISK(
       "Symbol|Category|Long|Short|Net Lots|Position Count|Net Notional (USD)|Long Notional|Short"
           + " Notional|Day P&L|Realised|Floating Change|Unrealised (Floating)|Volume (USD)|Current"

@@ -1,3 +1,4 @@
+import TradingPageTitle from "./components/TradingPageTitle";
 import type { Rule, RuleSchema } from "./api/types";
 import { TradingReportContext } from "./components/Results";
 import Brand from "./components/Brand";
@@ -329,7 +330,7 @@ function Shell({ session, logout }: { session: Session; logout: () => void }) {
             <LiveAccount key={locationRoute} search={routeSearch} />
           ) : mode === "live" && route === "hub-abadmin" ? (
             <>
-              <h1>{titles[route]}</h1>
+              <TradingPageTitle route={route} />
               <div className="panel">
                 <LedgerTabs
                   items={[

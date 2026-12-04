@@ -1,3 +1,4 @@
+import TradingPageTitle from "../components/TradingPageTitle";
 import Routing from "./admin/Routing";
 import { t } from "../i18n/locale";
 import ExposureLimits from "./analytics/ExposureLimits";
@@ -11,8 +12,9 @@ import { lazy, Suspense, useState } from "react";
 import { useResource } from "../api/client";
 import type { Section } from "../api/types";
 import { Failure } from "../components/Results";
-import { sections, titles } from "../catalog";
+import { sections } from "../catalog";
 
+const ClientLookup = lazy(() => import("./analytics/ClientLookup"));
 const BoardsOverview = lazy(() => import("./analytics/BoardsOverview"));
 const NopOverview = lazy(() => import("./analytics/NopOverview"));
 const SymbolOverview = lazy(() =>
@@ -43,6 +45,7 @@ const overviews: Record<string, () => React.ReactNode> = {
 };
 
 const defaultSection: Record<string, string> = {
+  "hub-account": "lookup",
   "hub-risk": "overview",
   "hub-daily": "overview",
   "hub-open": "positions",
@@ -98,7 +101,7 @@ export default function Reports({
   return (
     <>
       <div className="heading">
-        <h1>{titles[dataset]}</h1>
+        <TradingPageTitle route={dataset} />
         <Tag>{t("Demo 快照")}</Tag>
       </div>
       <Failure error={catalog.error} retry={catalog.reload} />
@@ -111,12 +114,21 @@ export default function Reports({
             Boolean(details.data?.length)) && (
             <Tabs
               activeKey={
-                ["analysis", "overview", "details", "routing"].includes(section)
+                [
+                  "analysis",
+                  "overview",
+                  "details",
+                  "routing",
+                  "lookup",
+                ].includes(section)
                   ? section
                   : active.name
               }
               onChange={setSection}
               items={[
+                ...(dataset === "hub-account"
+                  ? [{ key: "lookup", label: t("客户查询") }]
+                  : []),
                 ...(dataset === "hub-abadmin"
                   ? [{ key: "routing", label: t("分仓管理") }]
                   : []),
@@ -136,7 +148,11 @@ export default function Reports({
               ]}
             />
           )}
-          {section === "routing" ? (
+          {section === "lookup" ? (
+            <Suspense fallback={<Spin />}>
+              <ClientLookup search={search} />
+            </Suspense>
+          ) : section === "routing" ? (
             <Routing editable={editRouting} />
           ) : section === "overview" && overviews[dataset] ? (
             <Suspense fallback={<Spin />}>

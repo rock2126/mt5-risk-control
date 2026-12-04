@@ -1189,5 +1189,17 @@
   "服务器明细": "Per-server detail",
   "保证金水平": "Margin level",
   "账户数 / 持仓数": "Accounts / positions",
-  "权益": "Equity"
+  "权益": "Equity",
+  "证件号 / 邮箱 / 姓名 / 交易账号": "ID / Email / Name / Login",
+  "输入证件号、邮箱、姓名或交易账号查询客户": "Enter an ID, email, name or trading login to find a client",
+  "选择客户": "Select client",
+  "近 N 天": "Last N days",
+  "净值（美元）": "Equity (USD)",
+  "90 天每百万成交额盈亏": "90-day P&L per million",
+  "买入均价": "Average buy price",
+  "卖出均价": "Average sell price",
+  "期间盈亏与出入金": "Period P&L and cash flows",
+  "净盈亏": "Net P&L",
+  "选择产品目录分类，或输入自定义分类": "Select a product directory category or enter a custom category",
+  "产品目录暂不可用": "Product directory temporarily unavailable"
 }

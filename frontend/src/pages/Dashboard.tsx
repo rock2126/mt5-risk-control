@@ -201,7 +201,7 @@ export default function Dashboard({
               dataIndex: "id",
               render: (id) =>
                 openAlerts ? (
-                  <a href={"#/alerts?status=&alertId=" + id}>{id}</a>
+                  <a href={"#/alerts?status=&view=detail&alertId=" + id}>{id}</a>
                 ) : (
                   id
                 ),

@@ -263,7 +263,11 @@ try {
   await page.locator(".rule-card .rule-details").first().waitFor();
   await page.locator(".rule-recent tbody tr a").first().waitFor();
   await capture(page, "rule-cards");
-  const typeHelp = page.locator(".table-toolbar .rule-help");
+  await page
+    .locator(".page-introduction p")
+    .filter({ hasText: "开仓手数" })
+    .waitFor();
+  const typeHelp = page.locator(".rule-title-line .rule-help");
   await typeHelp.hover();
   await page
     .getByRole("tooltip")
